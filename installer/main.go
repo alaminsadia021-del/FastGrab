@@ -1,124 +1,293 @@
-// FastGrab-Setup: installs or updates FastGrab, creates Desktop + Start Menu
-// shortcuts, registers an uninstaller, offers to add the browser extension,
-// then launches FastGrab.
+// FastGrab-Setup: a friendly GUI installer (no console window).
 //
-// Install location: a fresh install asks where to install (default
-// %LOCALAPPDATA%\FastGrab, another drive, or a custom folder) and remembers
-// the choice in HKCU\Software\FastGrab so later updates find it anywhere.
-// If an older FastGrab is already installed it offers an in-place update:
-// the running app is asked to close politely, and a still-locked exe is
-// renamed aside so the update never fails with "file in use".
+// It serves a small setup wizard from a local HTTP server and shows it in a
+// native WebView2 window (browser fallback): welcome -> choose install
+// folder (any drive) -> progress -> browser-extension step -> finish, with
+// the app launched at the end if the user leaves the checkbox ticked.
 //
-// Browser extension: after installing, the setup registers the bundled
-// extension.crx as an external extension for Chrome and Edge (HKCU registry),
-// so the browser offers a one-click "Enable extension" prompt. Browsers do
-// not allow fully silent installs; if the prompt does not appear, the setup
-// opens the extensions page and prints the manual Load-unpacked steps.
+// The chosen install folder is remembered in HKCU\Software\FastGrab so
+// later updates find the app on any drive. Updates close the running app
+// politely and rename still-locked exes aside, so they never fail with
+// "file in use".
+//
+// Browser extension: the setup registers the bundled extension.crx as an
+// external extension for Chrome and Edge (HKCU registry), so the browser
+// offers a one-click "Enable extension" prompt. Browsers do not allow
+// fully silent installs; the wizard explains the manual fallback too.
 package main
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
-	_ "embed"
+	"embed"
+	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 )
 
 //go:embed payload.zip
 var payload []byte
 
+//go:embed web/wizard.html
+var wizardHTML []byte
+
+//go:embed web/icon.png
+var iconPNG []byte
+
+//go:embed icon.ico
+var iconICO []byte
+
+//go:embed web/fonts
+var fontsFS embed.FS
+
 // setupVersion can be overridden at build time: -ldflags "-X main.setupVersion=1.0.0"
 var setupVersion = "1.0.0"
 
-var stdinReader = bufio.NewReader(os.Stdin)
+type installState struct {
+	mu      sync.Mutex
+	running bool
+	done    bool
+	err     string
+	pct     int
+	file    string
+	log     []string
+	dir     string
+}
 
-func promptLine() string {
-	s, _ := stdinReader.ReadString('\n')
-	return strings.TrimSpace(s)
+var st installState
+
+func (s *installState) addLog(line string) {
+	s.mu.Lock()
+	s.log = append(s.log, line)
+	s.mu.Unlock()
 }
 
 func main() {
-	fmt.Println("==========================================")
-	fmt.Println(" FastGrab — ফ্রি ডাউনলোড ম্যানেজার সেটআপ")
-	fmt.Println("==========================================")
+	serveOnly := flag.Bool("serve-only", false, "serve the wizard without opening a window (testing)")
+	flag.Parse()
 
-	dir, isUpdate := chooseInstallDir()
-	fmt.Println("ইনস্টল ফোল্ডার / Installing to:", dir)
+	ln, err := listenFree(8790)
+	if err != nil {
+		// No console in GUI builds; write the failure beside the exe.
+		_ = os.WriteFile("fastgrab-setup-error.txt", []byte(err.Error()), 0o644)
+		os.Exit(1)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", handleWizard)
+	mux.HandleFunc("/icon.png", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(iconPNG)
+	})
+	if sub, err := fs.Sub(fontsFS, "web/fonts"); err == nil {
+		mux.Handle("/fonts/", http.StripPrefix("/fonts/", http.FileServer(http.FS(sub))))
+	}
+	mux.HandleFunc("/api/state", handleState)
+	mux.HandleFunc("/api/browse", handleBrowse)
+	mux.HandleFunc("/api/checkdir", handleCheckDir)
+	mux.HandleFunc("/api/install", handleInstall)
+	mux.HandleFunc("/api/progress", handleProgress)
+	mux.HandleFunc("/api/extension", handleExtension)
+	mux.HandleFunc("/api/finish", handleFinish)
+	mux.HandleFunc("/api/quit", handleQuit)
+	go func() { _ = http.Serve(ln, mux) }()
 
-	if isUpdate {
-		cur := strings.TrimSpace(readFileString(filepath.Join(dir, "version.txt")))
+	url := fmt.Sprintf("http://%s/", ln.Addr().String())
+	if *serveOnly {
+		fmt.Println("FastGrab setup wizard at", url)
+		select {}
+	}
+	runWindow(url)
+}
+
+func listenFree(start int) (net.Listener, error) {
+	for p := start; p < start+50; p++ {
+		ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p))
+		if err == nil {
+			return ln, nil
+		}
+	}
+	return nil, fmt.Errorf("no free port near %d", start)
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func readJSON(r *http.Request, v any) {
+	_ = json.NewDecoder(r.Body).Decode(v)
+}
+
+func handleWizard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write(wizardHTML)
+}
+
+func handleState(w http.ResponseWriter, r *http.Request) {
+	existing := previousInstallDir()
+	cur := ""
+	if existing != "" {
+		cur = strings.TrimSpace(readFileString(filepath.Join(existing, "version.txt")))
 		if cur == "" {
 			cur = "আগের সংস্করণ"
 		}
-		fmt.Println()
-		fmt.Printf("আগের সংস্করণ পাওয়া গেছে (%s)। আনইনস্টল করার দরকার নেই —\n", cur)
-		fmt.Printf("সরাসরি আপডেট করা হবে v%s-এ। আপনার ডাউনলোড করা ফাইল ঠিক থাকবে।\n", setupVersion)
-		fmt.Print("আপডেট শুরু করব? [Enter = হ্যাঁ / n = না]: ")
-		ans := strings.ToLower(promptLine())
-		if ans == "n" || ans == "no" {
-			fmt.Println("আপডেট বাতিল করা হয়েছে।")
-			fmt.Print("বন্ধ করতে Enter চাপুন... ")
-			_ = promptLine()
-			return
-		}
-		fmt.Println("আপডেট হচ্ছে...")
-		closeRunning()
 	}
+	hasD := false
+	if runtime.GOOS == "windows" {
+		if _, err := os.Stat(`D:\`); err == nil {
+			hasD = true
+		}
+	}
+	writeJSON(w, map[string]any{
+		"ok": true, "version": setupVersion,
+		"defaultDir": defaultInstallDir(),
+		"hasD":       hasD,
+		"isUpdate":   existing != "",
+		"existingDir": existing, "currentVersion": cur,
+	})
+}
 
+func handleBrowse(w http.ResponseWriter, r *http.Request) {
+	path := browseForFolder()
+	writeJSON(w, map[string]any{"ok": path != "", "path": path})
+}
+
+func normalizeDir(p string) string {
+	p = filepath.Clean(strings.Trim(strings.TrimSpace(p), `"'`))
+	if !strings.EqualFold(filepath.Base(p), "FastGrab") {
+		p = filepath.Join(p, "FastGrab")
+	}
+	return p
+}
+
+func handleCheckDir(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Dir string `json:"dir"` }
+	readJSON(r, &req)
+	dir := normalizeDir(req.Dir)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		writeJSON(w, map[string]any{"ok": false, "error": "ওই ফোল্ডারে লেখা যাচ্ছে না: " + err.Error()})
+		return
+	}
+	probe := filepath.Join(dir, ".fg-write-test")
+	if err := os.WriteFile(probe, []byte("ok"), 0o644); err != nil {
+		writeJSON(w, map[string]any{"ok": false, "error": "ওই ফোল্ডারে লেখা যাচ্ছে না: " + err.Error()})
+		return
+	}
+	_ = os.Remove(probe)
+	writeJSON(w, map[string]any{"ok": true, "dir": dir})
+}
+
+func handleInstall(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Dir string `json:"dir"` }
+	readJSON(r, &req)
+	dir := normalizeDir(req.Dir)
+	st.mu.Lock()
+	if st.running {
+		st.mu.Unlock()
+		writeJSON(w, map[string]any{"ok": false, "error": "ইনস্টল ইতিমধ্যে চলছে"})
+		return
+	}
+	st.running = true
+	st.done = false
+	st.err = ""
+	st.pct = 0
+	st.log = nil
+	st.dir = dir
+	st.mu.Unlock()
+	go runInstall(dir)
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+func handleProgress(w http.ResponseWriter, r *http.Request) {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	writeJSON(w, map[string]any{
+		"ok": true, "pct": st.pct, "file": st.file,
+		"done": st.done, "err": st.err, "log": st.log,
+	})
+}
+
+func handleExtension(w http.ResponseWriter, r *http.Request) {
+	st.mu.Lock()
+	dir := st.dir
+	st.mu.Unlock()
+	if dir == "" {
+		dir = previousInstallDir()
+	}
+	browsers, extDir := registerExtension(dir)
+	writeJSON(w, map[string]any{"ok": len(browsers) > 0, "browsers": browsers, "extDir": extDir})
+}
+
+func handleFinish(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Launch bool `json:"launch"` }
+	readJSON(r, &req)
+	writeJSON(w, map[string]any{"ok": true})
+	st.mu.Lock()
+	dir := st.dir
+	st.mu.Unlock()
+	go func() {
+		time.Sleep(350 * time.Millisecond)
+		if req.Launch && dir != "" {
+			launch(dir)
+		}
+		os.Exit(0)
+	}()
+}
+
+func handleQuit(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, map[string]any{"ok": true})
+	go func() {
+		time.Sleep(250 * time.Millisecond)
+		os.Exit(0)
+	}()
+}
+
+func runInstall(dir string) {
+	fail := func(err error) {
+		st.mu.Lock()
+		st.err = err.Error()
+		st.running = false
+		st.mu.Unlock()
+	}
+	isUpdate := hasFastGrab(dir)
+	if isUpdate {
+		st.addLog("আগের সংস্করণ পাওয়া গেছে — আপডেট হচ্ছে...")
+		closeRunning(&st)
+	}
+	st.addLog("ইনস্টল ফোল্ডার: " + dir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fail(err)
+		return
 	}
 	cleanupOld(dir)
-	if err := extract(dir); err != nil {
+	if err := extract(dir, &st); err != nil {
 		fail(err)
+		return
 	}
 	_ = os.WriteFile(filepath.Join(dir, "version.txt"), []byte(setupVersion), 0o644)
 	writeUninstaller(dir)
 	if runtime.GOOS == "windows" {
-		createShortcuts(dir)
+		createShortcuts(dir, &st)
 		registerUninstall(dir)
 		rememberInstallDir(dir)
 	}
-	fmt.Println()
-	if isUpdate {
-		fmt.Printf("✓ আপডেট সম্পন্ন! এখন v%s চলবে।\n", setupVersion)
-	} else {
-		fmt.Println("✓ ইনস্টল সম্পন্ন! / Install complete!")
-	}
-
-	if runtime.GOOS == "windows" {
-		offerExtension(dir)
-	}
-
-	fmt.Println("FastGrab ডেস্কটপ অ্যাপ চালু হচ্ছে...")
-	fmt.Println("পরের বার ডেস্কটপের FastGrab আইকন থেকে চালান।")
-	launch(dir)
-	fmt.Println()
-	fmt.Print("বন্ধ করতে Enter চাপুন... ")
-	_ = promptLine()
-}
-
-func fail(err error) {
-	fmt.Println("✗ সমস্যা হয়েছে / Error:", err)
-	fmt.Print("বন্ধ করতে Enter চাপুন... ")
-	_ = promptLine()
-	os.Exit(1)
-}
-
-func readFileString(path string) string {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	return string(b)
+	st.mu.Lock()
+	st.pct = 100
+	st.done = true
+	st.running = false
+	st.mu.Unlock()
+	st.addLog("✓ ইনস্টল সম্পন্ন!")
 }
 
 // --- install location -------------------------------------------------------
@@ -140,15 +309,13 @@ func hasFastGrab(dir string) bool {
 	if dir == "" {
 		return false
 	}
-	_, err := os.Stat(filepath.Join(dir, "FastGrab.exe"))
-	if err == nil {
+	if _, err := os.Stat(filepath.Join(dir, "FastGrab.exe")); err == nil {
 		return true
 	}
-	_, err = os.Stat(filepath.Join(dir, "FastGrab"))
+	_, err := os.Stat(filepath.Join(dir, "FastGrab"))
 	return err == nil
 }
 
-// previousInstallDir returns where FastGrab was installed before, if anywhere.
 func previousInstallDir() string {
 	if runtime.GOOS == "windows" {
 		if d := regQueryString(`HKCU\Software\FastGrab`, "InstallDir"); hasFastGrab(d) {
@@ -185,120 +352,48 @@ func regQueryString(key, name string) string {
 	return ""
 }
 
-// chooseInstallDir returns the target folder and whether it is an update.
-func chooseInstallDir() (string, bool) {
-	if prev := previousInstallDir(); prev != "" {
-		return prev, true
+func readFileString(path string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
 	}
-	def := defaultInstallDir()
-	fmt.Println()
-	fmt.Println("কোথায় ইনস্টল করবেন? / Choose install location:")
-	fmt.Printf("  [1] %s (সুপারিশকৃত)\n", def)
-	opt2 := ""
-	if runtime.GOOS == "windows" {
-		if _, err := os.Stat(`D:\`); err == nil {
-			opt2 = `D:\FastGrab`
-			fmt.Printf("  [2] %s\n", opt2)
-		}
-	}
-	fmt.Println("  [3] নিজে ফোল্ডারের পথ লিখব (যেমন: E:\\Apps\\FastGrab)")
-	fmt.Print("পছন্দ লিখুন [Enter = 1]: ")
-	choice := promptLine()
-	switch choice {
-	case "", "1":
-		return def, false
-	case "2":
-		if opt2 != "" {
-			return opt2, false
-		}
-		return def, false
-	case "3":
-		for tries := 0; tries < 3; tries++ {
-			fmt.Print("ফোল্ডারের পথ লিখুন: ")
-			p := strings.Trim(promptLine(), `"'`)
-			if p == "" {
-				continue
-			}
-			p = filepath.Clean(p)
-			if !strings.EqualFold(filepath.Base(p), "FastGrab") {
-				p = filepath.Join(p, "FastGrab")
-			}
-			if err := os.MkdirAll(p, 0o755); err != nil {
-				fmt.Println("  ওই ফোল্ডারে লেখা যাচ্ছে না, আবার চেষ্টা করুন:", err)
-				continue
-			}
-			// Writability probe.
-			probe := filepath.Join(p, ".fg-write-test")
-			if err := os.WriteFile(probe, []byte("ok"), 0o644); err != nil {
-				fmt.Println("  ওই ফোল্ডারে লেখা যাচ্ছে না, আবার চেষ্টা করুন:", err)
-				continue
-			}
-			_ = os.Remove(probe)
-			return p, hasFastGrab(p)
-		}
-		fmt.Println("  ঠিকঠাক পথ পাওয়া যায়নি, সুপারিশকৃত ফোল্ডারেই ইনস্টল হবে।")
-		return def, false
-	default:
-		// Treat anything else as a typed path.
-		p := filepath.Clean(strings.Trim(choice, `"'`))
-		if !strings.EqualFold(filepath.Base(p), "FastGrab") {
-			p = filepath.Join(p, "FastGrab")
-		}
-		if err := os.MkdirAll(p, 0o755); err == nil {
-			return p, hasFastGrab(p)
-		}
-		return def, false
-	}
+	return string(b)
 }
 
 // --- browser extension ------------------------------------------------------
 
-// offerExtension registers the bundled CRX as an external extension for
-// Chrome and Edge, then opens their extensions pages so the user can click
-// the one-time "Enable" prompt. Browsers never allow a fully silent install.
-func offerExtension(dir string) {
+// registerExtension registers the bundled CRX as an external extension for
+// Chrome and Edge and opens their extensions pages for the Enable prompt.
+// Returns the browsers it registered with and the manual fallback folder.
+func registerExtension(dir string) ([]string, string) {
+	extDir := filepath.Join(dir, "extension")
+	if runtime.GOOS != "windows" {
+		return nil, extDir
+	}
 	extID := strings.TrimSpace(readFileString(filepath.Join(dir, "extension-id.txt")))
 	crx := filepath.Join(dir, "extension.crx")
 	if extID == "" {
-		return
+		return nil, extDir
 	}
 	if _, err := os.Stat(crx); err != nil {
-		return
-	}
-	fmt.Println()
-	fmt.Println("🧩 ব্রাউজার এক্সটেনশন: যোগ করলে যেকোনো ভিডিও পেজ থেকে এক ক্লিকে ডাউনলোড করা যাবে।")
-	fmt.Print("Chrome/Edge-এ এক্সটেনশন যোগ করব? [Enter = হ্যাঁ / n = না]: ")
-	ans := strings.ToLower(promptLine())
-	if ans == "n" || ans == "no" {
-		fmt.Println("  ঠিক আছে — পরে অ্যাপের ভেতরের 'ব্রাউজার এক্সটেনশন যোগ করো' বোতাম থেকেও যোগ করা যাবে।")
-		return
+		return nil, extDir
 	}
 	browsers := []struct{ name, key, exe, page string }{
 		{"Chrome", `HKCU\Software\Google\Chrome\Extensions\` + extID, findBrowserExe("chrome"), "chrome://extensions"},
 		{"Edge", `HKCU\Software\Microsoft\Edge\Extensions\` + extID, findBrowserExe("edge"), "edge://extensions"},
 	}
-	added := 0
+	var done []string
 	for _, b := range browsers {
 		if b.exe == "" {
 			continue
 		}
 		_ = exec.Command("reg", "add", b.key, "/v", "path", "/t", "REG_SZ", "/d", crx, "/f").Run()
 		_ = exec.Command("reg", "add", b.key, "/v", "version", "/t", "REG_SZ", "/d", setupVersion, "/f").Run()
-		fmt.Printf("  • %s-এ এক্সটেনশন নিবন্ধন করা হয়েছে\n", b.name)
-		added++
 		_ = exec.Command(b.exe, b.page).Start()
+		done = append(done, b.name)
 	}
-	if added == 0 {
-		fmt.Println("  Chrome/Edge পাওয়া যায়নি। এক্সটেনশন ফোল্ডার:", filepath.Join(dir, "extension"))
-		return
-	}
-	fmt.Println()
-	fmt.Println("  ব্রাউজার খুলেছে — সেখানে 'Enable extension' / 'চালু করুন' চাপলেই যোগ হয়ে যাবে।")
-	fmt.Println("  (ব্রাউজার আগে থেকে চালু থাকলে একবার বন্ধ করে আবার খুলুন।)")
-	fmt.Println("  যদি কোনো বার্তা না আসে: ব্রাউজারের Extensions পেজে Developer mode চালু করে")
-	fmt.Println("  'Load unpacked' দিয়ে এই ফোল্ডারটা বেছে নিন:", filepath.Join(dir, "extension"))
-	copyToClipboard(filepath.Join(dir, "extension"))
-	fmt.Println("  (ফোল্ডারের পথ কপি করে রাখা হয়েছে — পেস্ট করলেই হবে।)")
+	copyToClipboard(extDir)
+	return done, extDir
 }
 
 func findBrowserExe(kind string) string {
@@ -327,16 +422,12 @@ func findBrowserExe(kind string) string {
 }
 
 func copyToClipboard(text string) {
-	cmd := exec.Command("cmd", "/c", "echo "+text+"| clip")
-	_ = cmd.Run()
+	_ = exec.Command("cmd", "/c", "echo "+text+"| clip").Run()
 }
 
 // --- install mechanics ------------------------------------------------------
 
-// closeRunning politely asks a running FastGrab to quit via its local API,
-// so its files are free to replace. If it does not answer, extract() falls
-// back to renaming the locked exe aside.
-func closeRunning() {
+func closeRunning(st *installState) {
 	client := &http.Client{Timeout: 700 * time.Millisecond}
 	closed := false
 	for port := 8765; port <= 8774; port++ {
@@ -349,12 +440,11 @@ func closeRunning() {
 		}
 	}
 	if closed {
-		fmt.Println("  • চালু থাকা FastGrab বন্ধ করা হয়েছে")
+		st.addLog("চালু থাকা FastGrab বন্ধ করা হয়েছে")
 		time.Sleep(1500 * time.Millisecond)
 	}
 }
 
-// cleanupOld removes leftovers from earlier updates (renamed locked exes).
 func cleanupOld(dir string) {
 	matches, _ := filepath.Glob(filepath.Join(dir, "*.old"))
 	for _, m := range matches {
@@ -362,21 +452,31 @@ func cleanupOld(dir string) {
 	}
 }
 
-func extract(dir string) error {
+func extract(dir string, st *installState) error {
 	r, err := zip.NewReader(bytes.NewReader(payload), int64(len(payload)))
 	if err != nil {
 		return err
 	}
+	total := 0
+	for _, f := range r.File {
+		if !f.FileInfo().IsDir() {
+			total++
+		}
+	}
+	done := 0
 	for _, f := range r.File {
 		target := filepath.Join(dir, f.Name)
 		if !strings.HasPrefix(target, filepath.Clean(dir)+string(os.PathSeparator)) {
 			continue
 		}
-		fmt.Printf("  • %s\n", f.Name)
 		if f.FileInfo().IsDir() {
 			_ = os.MkdirAll(target, 0o755)
 			continue
 		}
+		st.mu.Lock()
+		st.file = f.Name
+		st.mu.Unlock()
+		st.addLog("• " + f.Name)
 		_ = os.MkdirAll(filepath.Dir(target), 0o755)
 		rc, err := f.Open()
 		if err != nil {
@@ -387,14 +487,16 @@ func extract(dir string) error {
 		if err != nil {
 			return err
 		}
+		done++
+		st.mu.Lock()
+		if total > 0 {
+			st.pct = done * 100 / total
+		}
+		st.mu.Unlock()
 	}
 	return nil
 }
 
-// writeFileSmart writes rc to target. If the file is locked by a running
-// process (Windows refuses to overwrite a running exe), the old file is
-// renamed to "<name>.old" — allowed even while it runs — and the write is
-// retried, so updates succeed without manual uninstall/close steps.
 func writeFileSmart(target string, rc io.Reader) error {
 	data, err := io.ReadAll(rc)
 	if err != nil {
@@ -433,7 +535,7 @@ func writeUninstaller(dir string) {
 	_ = os.WriteFile(filepath.Join(dir, "uninstall.bat"), []byte(bat), 0o644)
 }
 
-func createShortcuts(dir string) {
+func createShortcuts(dir string, st *installState) {
 	target := filepath.Join(dir, "FastGrab.exe")
 	desktop, _ := os.UserHomeDir()
 	desktop = filepath.Join(desktop, "Desktop")
@@ -443,11 +545,12 @@ func createShortcuts(dir string) {
 		ps := fmt.Sprintf("$ws=New-Object -ComObject WScript.Shell; $s=$ws.CreateShortcut('%s'); $s.TargetPath='%s'; $s.WorkingDirectory='%s'; $s.Description='FastGrab - Free Download Manager'; $s.Save()",
 			strings.ReplaceAll(lnk, "'", "''"), strings.ReplaceAll(target, "'", "''"), strings.ReplaceAll(dir, "'", "''"))
 		cmd := exec.Command("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps)
+		hideWindow(cmd)
 		if err := cmd.Run(); err != nil {
-			fmt.Println("  (শর্টকাট তৈরি হয়নি / shortcut skipped:", loc, ")")
+			st.addLog("(শর্টকাট তৈরি হয়নি: " + loc + ")")
 		}
 	}
-	fmt.Println("  • ডেস্কটপ ও Start Menu শর্টকাট তৈরি হয়েছে")
+	st.addLog("ডেস্কটপ ও Start Menu শর্টকাট তৈরি হয়েছে")
 }
 
 func registerUninstall(dir string) {

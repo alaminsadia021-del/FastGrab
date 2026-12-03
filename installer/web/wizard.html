@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>FastGrab সেটআপ</title>
+<style>
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-400.woff2") format("woff2");font-weight:400}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-600.woff2") format("woff2");font-weight:600}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-700.woff2") format("woff2");font-weight:700}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-400.woff2") format("woff2");font-weight:400}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-600.woff2") format("woff2");font-weight:600}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-700.woff2") format("woff2");font-weight:700}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hind Siliguri","Segoe UI",system-ui,sans-serif;background:#f4f7fb;color:#16233b;min-height:100vh;display:flex;flex-direction:column}
+  .wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{background:#fff;border:1px solid #dbe4f0;border-radius:18px;box-shadow:0 10px 34px rgba(22,35,59,.10);width:640px;max-width:100%;padding:30px 34px}
+  .head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+  .head img{width:52px;height:52px;border-radius:13px}
+  h1{font-size:23px;margin:0;font-weight:700}
+  .ver{color:#5b6b85;font-size:13px}
+  .steps{display:flex;gap:6px;margin:18px 0 20px}
+  .steps span{flex:1;height:5px;border-radius:3px;background:#e2eaf4}
+  .steps span.on{background:linear-gradient(90deg,#16a34a,#22c55e)}
+  h2{font-size:17px;margin:0 0 8px}
+  p{color:#42536d;line-height:1.65;margin:0 0 12px;font-size:14.5px}
+  .note{background:#eef6ff;border:1px solid #c7dbff;border-radius:12px;padding:11px 14px;font-size:13.5px;color:#1e3a5f;line-height:1.6;margin-bottom:14px}
+  .warn{background:#fff7e6;border-color:#f5d9a0;color:#6b4e12}
+  label.opt{display:flex;gap:10px;align-items:flex-start;background:#f8fafd;border:1px solid #dbe4f0;border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+  label.opt:hover{border-color:#9fc3a8}
+  label.opt input{margin-top:4px;width:16px;height:16px;accent-color:#16a34a}
+  .opt b{font-size:14.5px}
+  .opt .path{display:block;color:#5b6b85;font-size:12.5px;word-break:break-all;margin-top:2px}
+  .row{display:flex;gap:10px}
+  .row input[type=text]{flex:1;padding:11px 12px;border:1px solid #cfdaea;border-radius:10px;font-family:inherit;font-size:14px}
+  .bar{height:14px;background:#e2eaf4;border-radius:8px;overflow:hidden;margin:14px 0 8px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#16a34a,#4ade80);transition:width .25s}
+  .cur{font-size:12.5px;color:#5b6b85;min-height:18px;word-break:break-all}
+  .log{background:#0f1c2e;color:#c9e7d2;border-radius:12px;padding:12px 14px;font-size:12px;height:110px;overflow:auto;margin-top:12px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+  .foot{display:flex;justify-content:space-between;gap:10px;margin-top:22px}
+  button{border:0;border-radius:12px;padding:12px 22px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .primary{color:#fff;background:linear-gradient(135deg,#16a34a,#22c55e);box-shadow:0 4px 12px rgba(22,163,74,.25)}
+  .ghost{background:#fff;color:#33465f;border:1px solid #cfdaea}
+  button:disabled{opacity:.5;cursor:default}
+  .big-check{font-size:54px;text-align:center;margin:6px 0 2px}
+  .center{text-align:center}
+  .chk{display:flex;gap:10px;align-items:center;justify-content:center;font-size:14.5px;margin:14px 0 4px;cursor:pointer}
+  .chk input{width:17px;height:17px;accent-color:#16a34a}
+  .err{color:#dc2626}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="head">
+      <img src="icon.png" alt="">
+      <div>
+        <h1>FastGrab সেটআপ</h1>
+        <div class="ver">ফ্রি ডাউনলোড ম্যানেজার • v<span id="ver">1.0.0</span></div>
+      </div>
+    </div>
+    <div class="steps"><span id="s1" class="on"></span><span id="s2"></span><span id="s3"></span><span id="s4"></span></div>
+
+    <!-- Step 1: welcome -->
+    <section id="step-welcome">
+      <h2 id="welcomeTitle">FastGrab ইনস্টল করুন</h2>
+      <p>FastGrab দিয়ে YouTube, Facebook সহ ১০০০+ সাইট থেকে ভিডিও দ্রুত ডাউনলোড করা যায় — সম্পূর্ণ ফ্রি, বিজ্ঞাপন ছাড়া, বাংলা ইন্টারফেসসহ।</p>
+      <div class="note hidden" id="updateNote"></div>
+      <p>ইনস্টল হতে এক মিনিটেরও কম সময় লাগবে।</p>
+      <div class="foot">
+        <button class="ghost" onclick="quitSetup()">বাতিল</button>
+        <button class="primary" onclick="goStep(2)">পরের ধাপ →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: location -->
+    <section id="step-location" class="hidden">
+      <h2>কোথায় ইনস্টল করবেন?</h2>
+      <p>ইনস্টলের ফোল্ডার বেছে নিন। ডাউনলোড করা ভিডিও আলাদা ফোল্ডারে যাবে — সেটা পরে অ্যাপ থেকে বদলানো যাবে।</p>
+      <label class="opt"><input type="radio" name="loc" value="default" checked>
+        <span><b>সুপারিশকৃত ফোল্ডার</b><span class="path" id="defaultPath"></span></span></label>
+      <label class="opt hidden" id="dOpt"><input type="radio" name="loc" value="d">
+        <span><b>D ড্রাইভে ইনস্টল</b><span class="path">D:\FastGrab</span></span></label>
+      <label class="opt"><input type="radio" name="loc" value="custom">
+        <span><b>নিজের পছন্দের ফোল্ডার</b><span class="path">যেকোনো ড্রাইভ বা ফোল্ডার বেছে নিন</span></span></label>
+      <div class="row hidden" id="customRow">
+        <input type="text" id="customPath" placeholder="যেমন: E:\Apps\FastGrab">
+        <button class="ghost" onclick="browse()">📂 ব্রাউজ</button>
+      </div>
+      <p class="err hidden" id="locErr"></p>
+      <div class="foot">
+        <button class="ghost" onclick="goStep(1)">← পেছনে</button>
+        <button class="primary" id="installBtn" onclick="startInstall()">ইনস্টল করুন</button>
+      </div>
+    </section>
+
+    <!-- Step 3: installing -->
+    <section id="step-installing" class="hidden">
+      <h2>ইনস্টল হচ্ছে...</h2>
+      <p>অনুগ্রহ করে অপেক্ষা করুন।</p>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="cur" id="curFile"></div>
+      <div class="log" id="log"></div>
+      <div class="foot">
+        <span></span>
+        <button class="primary" id="toExtBtn" disabled onclick="goStep(4)">পরের ধাপ →</button>
+      </div>
+    </section>
+
+    <!-- Step 4: extension + finish -->
+    <section id="step-finish" class="hidden">
+      <div class="big-check">🎉</div>
+      <h2 class="center">ইনস্টল সম্পন্ন!</h2>
+      <p class="center">FastGrab তৈরি। এখন ব্রাউজার এক্সটেনশন যোগ করলে যেকোনো ভিডিও পেজ থেকে এক ক্লিকে ডাউনলোড করা যাবে।</p>
+      <div class="note" id="extNote">এক্সটেনশন যোগ করতে নিচের বোতাম চাপুন — ব্রাউজার খুলে <b>"Enable extension" / "চালু করুন"</b> বার্তা আসবে, সেটা চাপলেই যোগ হয়ে যাবে।</div>
+      <div class="row">
+        <button class="primary" style="flex:1" id="extBtn" onclick="addExtension()">🧩 ব্রাউজারে এক্সটেনশন যোগ করো</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="launchChk" checked> শেষে FastGrab এখনই চালু করো</label>
+      <div class="foot">
+        <span></span>
+        <button class="primary" onclick="finish()">শেষ করুন ✓</button>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+let state = null;
+const $ = id => document.getElementById(id);
+
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body || {}) });
+  return r.json();
+}
+
+function goStep(n) {
+  ["welcome","location","installing","finish"].forEach((s, i) => {
+    $("step-" + s).classList.toggle("hidden", i + 1 !== n);
+    $("s" + (i + 1)).classList.toggle("on", i + 1 <= n);
+  });
+}
+
+async function init() {
+  state = await api("/api/state");
+  $("ver").textContent = state.version;
+  $("defaultPath").textContent = state.defaultDir;
+  if (state.hasD) $("dOpt").classList.remove("hidden");
+  if (state.isUpdate) {
+    $("welcomeTitle").textContent = "FastGrab আপডেট করুন";
+    const n = $("updateNote");
+    n.classList.remove("hidden");
+    n.innerHTML = "আগের সংস্করণ (<b>" + state.currentVersion + "</b>) পাওয়া গেছে <b>" + state.existingDir + "</b> ফোল্ডারে। আনইনস্টল করার দরকার নেই — সরাসরি আপডেট হবে, আপনার ডাউনলোড করা ফাইল ঠিক থাকবে।";
+    document.querySelector('input[name=loc][value=default]').checked = true;
+    $("defaultPath").textContent = state.existingDir;
+  }
+}
+
+document.querySelectorAll('input[name=loc]').forEach(r => r.addEventListener("change", () => {
+  $("customRow").classList.toggle("hidden", document.querySelector('input[name=loc]:checked').value !== "custom");
+}));
+
+async function browse() {
+  const d = await api("/api/browse");
+  if (d.path) $("customPath").value = d.path;
+}
+
+function chosenDir() {
+  const v = document.querySelector('input[name=loc]:checked').value;
+  if (v === "d") return "D:\\FastGrab";
+  if (v === "custom") return $("customPath").value.trim();
+  return state.isUpdate ? state.existingDir : state.defaultDir;
+}
+
+async function startInstall() {
+  const dir = chosenDir();
+  const err = $("locErr");
+  err.classList.add("hidden");
+  if (!dir) { err.textContent = "ফোল্ডারের পথ লিখুন অথবা ব্রাউজ করে বেছে নিন।"; err.classList.remove("hidden"); return; }
+  const chk = await api("/api/checkdir", { dir });
+  if (!chk.ok) { err.textContent = chk.error || "ওই ফোল্ডারে ইনস্টল করা যাচ্ছে না।"; err.classList.remove("hidden"); return; }
+  goStep(3);
+  const d = await api("/api/install", { dir: chk.dir });
+  if (!d.ok) { $("curFile").innerHTML = "<span class='err'>" + (d.error || "সমস্যা হয়েছে") + "</span>"; return; }
+  poll();
+}
+
+async function poll() {
+  const p = await api("/api/progress");
+  $("barFill").style.width = p.pct + "%";
+  $("curFile").textContent = p.done ? "সম্পন্ন ✓" : (p.file || "");
+  $("log").textContent = (p.log || []).join("\n");
+  $("log").scrollTop = $("log").scrollHeight;
+  if (p.err) { $("curFile").innerHTML = "<span class='err'>সমস্যা: " + p.err + "</span>"; return; }
+  if (p.done) { $("toExtBtn").disabled = false; setTimeout(() => goStep(4), 700); return; }
+  setTimeout(poll, 250);
+}
+
+async function addExtension() {
+  $("extBtn").disabled = true;
+  $("extBtn").textContent = "যোগ করা হচ্ছে...";
+  const d = await api("/api/extension");
+  const n = $("extNote");
+  if (d.ok) {
+    n.innerHTML = "✓ <b>" + d.browsers.join(" ও ") + "</b>-এ এক্সটেনশন নিবন্ধন করা হয়েছে এবং ব্রাউজার খোলা হয়েছে। ব্রাউজারে <b>'Enable extension' / 'চালু করুন'</b> চাপলেই যোগ হয়ে যাবে। (ব্রাউজার আগে থেকে চালু থাকলে একবার বন্ধ করে আবার খুলুন।)<br><br>বার্তা না এলে: Extensions পেজে Developer mode চালু করে <b>Load unpacked</b> দিয়ে এই ফোল্ডারটা বেছে নিন: <b>" + d.extDir + "</b> (পথটা কপি করে রাখা হয়েছে)।";
+    $("extBtn").textContent = "✓ নিবন্ধন সম্পন্ন";
+  } else {
+    n.className = "note warn";
+    n.innerHTML = "স্বয়ংক্রিয়ভাবে যোগ করা যায়নি। ব্রাউজারের Extensions পেজে Developer mode চালু করে <b>Load unpacked</b> দিয়ে এই ফোল্ডারটা বেছে নিন: <b>" + (d.extDir || "") + "</b>";
+    $("extBtn").disabled = false;
+    $("extBtn").textContent = "🧩 আবার চেষ্টা করো";
+  }
+}
+
+async function finish() {
+  await api("/api/finish", { launch: $("launchChk").checked });
+}
+
+async function quitSetup() {
+  await api("/api/quit");
+}
+
+init();
+</script>
+</body>
+</html>
