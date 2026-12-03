@@ -13,14 +13,26 @@ async function refreshPort() {
   if (fgPort) {
     setStatus("<span class='appdot' style='background:#22c55e'></span><span class='ok'>FastGrab অ্যাপ চালু আছে</span>");
   } else {
-    setStatus("<span class='appdot' style='background:#dc2626'></span><span class='bad'>FastGrab অ্যাপ চালু নেই। ডেস্কটপের FastGrab আইকন থেকে অ্যাপ চালু করুন।</span>");
+    setStatus("<span class='appdot' style='background:#dc2626'></span><span class='bad'>FastGrab অ্যাপ চালু নেই। নিচের \"FastGrab অ্যাপ খোলো\" বোতাম চাপুন — অ্যাপ নিজে চালু হয়ে যাবে।</span>");
+  }
+  return fgPort;
+}
+
+// Launch the app through the background worker when it is not running.
+async function launchIfNeeded() {
+  if (fgPort) return fgPort;
+  setStatus("<span class='appdot' style='background:#f59e0b'></span><span class='muted'>FastGrab অ্যাপ চালু হচ্ছে...</span>");
+  const r = await chrome.runtime.sendMessage({ kind: "fg-launch-app" }).catch(() => null);
+  if (r && r.ok) {
+    fgPort = r.port;
+    setStatus("<span class='appdot' style='background:#22c55e'></span><span class='ok'>FastGrab অ্যাপ চালু হয়েছে ✓</span>");
+  } else {
+    setStatus("<span class='appdot' style='background:#dc2626'></span><span class='bad'>অ্যাপ নিজে থেকে চালু করা যায়নি। ডেস্কটপের FastGrab আইকন থেকে চালু করুন, অথবা সর্বশেষ Setup দিয়ে আপডেট করুন।</span>");
   }
   return fgPort;
 }
 
 async function send(url, quality) {
-  if (!fgPort) await refreshPort();
-  if (!fgPort) { setStatus("<span class='bad'>✗ FastGrab অ্যাপ চালু নেই। আগে অ্যাপ চালু করুন।</span>"); return; }
   setStatus("<span class='muted'>পাঠানো হচ্ছে...</span>");
   const r = await chrome.runtime.sendMessage({
     kind: "fg-send-download", url, pageUrl: tabUrl, title: tabTitle,
@@ -28,6 +40,7 @@ async function send(url, quality) {
   }).catch(() => null);
   if (r && r.ok) {
     setStatus("<span class='ok'>✓ ডাউনলোড শুরু হয়েছে! FastGrab অ্যাপে দেখুন।</span>");
+    refreshPort();
   } else {
     setStatus("<span class='bad'>পাঠানো যায়নি। FastGrab অ্যাপ চালু আছে কিনা দেখুন।</span>");
     refreshPort();
@@ -105,6 +118,7 @@ function renderStreams() {
   const stored = await chrome.storage.local.get({ quality: "best" });
   $("quality").value = stored.quality;
   await refreshPort();
+  if (!fgPort) launchIfNeeded(); // start the app in the background
   if (tabId != null) {
     const r = await chrome.runtime.sendMessage({ kind: "fg-popup-streams", tabId }).catch(() => null);
     streams = (r && r.streams) || [];
@@ -125,6 +139,11 @@ $("dl").addEventListener("click", async () => {
 });
 
 $("openApp").addEventListener("click", async () => {
-  if (!fgPort) await refreshPort();
-  chrome.tabs.create({ url: `http://127.0.0.1:${fgPort || 8765}/` });
+  setStatus("<span class='muted'>FastGrab অ্যাপ খোলা হচ্ছে...</span>");
+  const r = await chrome.runtime.sendMessage({ kind: "fg-show-app" }).catch(() => null);
+  if (r && r.ok) {
+    window.close(); // the app window is now in front
+  } else {
+    setStatus("<span class='bad'>অ্যাপ খোলা যায়নি। ডেস্কটপের FastGrab আইকন থেকে চালু করুন, অথবা সর্বশেষ Setup দিয়ে আপডেট করুন।</span>");
+  }
 });

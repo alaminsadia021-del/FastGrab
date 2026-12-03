@@ -4,16 +4,75 @@
 importScripts("lib.js");
 
 const PORTS = [8765, 8766, 8767, 8768, 8769, 8770, 8771, 8772, 8773, 8774];
+const HOST_NAME = "com.fastgrab.host";
 const tabStreams = new Map(); // tabId -> Map(url -> stream)
 
 async function findFastGrab() {
   for (const p of PORTS) {
     try {
       const r = await fetch(`http://127.0.0.1:${p}/api/jobs`, { signal: AbortSignal.timeout(800) });
-      if (r.ok) return p;
+      if (!r.ok) continue;
+      const d = await r.json().catch(() => null);
+      if (d && d.ok && (d.app === "FastGrab" || Array.isArray(d.jobs))) return p;
     } catch (e) { /* try next port */ }
   }
   return null;
+}
+
+// Ask the native messaging host (FastGrab.exe) to start the app.
+// Resolves to the app port, or null when the host is unavailable
+// (old install) or the app did not come up.
+function launchApp() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (port) => { if (!done) { done = true; resolve(port); } };
+    let port;
+    try {
+      port = chrome.runtime.connectNative(HOST_NAME);
+    } catch (e) {
+      finish(null);
+      return;
+    }
+    const timer = setTimeout(() => { try { port.disconnect(); } catch (e) {} finish(null); }, 15000);
+    port.onMessage.addListener((m) => {
+      clearTimeout(timer);
+      try { port.disconnect(); } catch (e) {}
+      finish(m && m.running ? m.port : null);
+    });
+    port.onDisconnect.addListener(() => {
+      clearTimeout(timer);
+      finish(null);
+    });
+    try {
+      port.postMessage({ cmd: "launch" });
+    } catch (e) {
+      clearTimeout(timer);
+      finish(null);
+    }
+  });
+}
+
+// Return the app port, launching the app first when it is not running.
+async function ensureApp() {
+  let port = await findFastGrab();
+  if (port) return port;
+  port = await launchApp();
+  if (port) return port;
+  for (let i = 0; i < 3 && !port; i++) {
+    await new Promise((r) => setTimeout(r, 1000));
+    port = await findFastGrab();
+  }
+  return port;
+}
+
+// Bring the app window forward, launching the app when needed.
+async function showApp() {
+  const port = await ensureApp();
+  if (!port) return false;
+  try {
+    await fetch(`http://127.0.0.1:${port}/api/show`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  } catch (e) { /* app just launched; its window is already up */ }
+  return true;
 }
 
 function streamsFor(tabId) {
@@ -51,6 +110,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     findFastGrab().then((port) => sendResponse({ port }));
     return true;
   }
+  if (msg && msg.kind === "fg-launch-app") {
+    ensureApp().then((port) => sendResponse({ ok: !!port, port }));
+    return true;
+  }
+  if (msg && msg.kind === "fg-show-app") {
+    showApp().then((ok) => sendResponse({ ok }));
+    return true;
+  }
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => tabStreams.delete(tabId));
@@ -85,12 +152,12 @@ async function collectStreams(tabId) {
 }
 
 async function sendDownload(url, pageUrl, title, quality) {
-  const port = await findFastGrab();
+  const port = await ensureApp();
   if (!port) {
     chrome.notifications.create({
       type: "basic", iconUrl: "icons/icon128.png",
-      title: "FastGrab চালু নেই",
-      message: "আগে ডেস্কটপের FastGrab অ্যাপ চালু করুন, তারপর আবার চেষ্টা করুন।"
+      title: "FastGrab চালু করা যায়নি",
+      message: "ডেস্কটপের FastGrab আইকন থেকে অ্যাপ চালু করুন, তারপর আবার চেষ্টা করুন। (সর্বশেষ Setup দিয়ে আপডেট করলে এক্সটেনশন নিজে অ্যাপ চালু করতে পারবে।)"
     });
     return false;
   }

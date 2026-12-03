@@ -15,7 +15,28 @@ var (
 	user32                    = syscall.NewLazyDLL("user32.dll")
 	procCreateIconFromResEx   = user32.NewProc("CreateIconFromResourceEx")
 	procSendMessageW          = user32.NewProc("SendMessageW")
+	procShowWindow            = user32.NewProc("ShowWindow")
+	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
+	procBringWindowToTop      = user32.NewProc("BringWindowToTop")
+	procIsIconic              = user32.NewProc("IsIconic")
 )
+
+var mainWindowHwnd unsafe.Pointer
+
+// showWindow restores and foregrounds the app window.
+func showWindow() {
+	h := mainWindowHwnd
+	if h == nil {
+		return
+	}
+	if iconic, _, _ := procIsIconic.Call(uintptr(h)); iconic != 0 {
+		procShowWindow.Call(uintptr(h), 9) // SW_RESTORE
+	} else {
+		procShowWindow.Call(uintptr(h), 5) // SW_SHOW
+	}
+	procBringWindowToTop.Call(uintptr(h))
+	procSetForegroundWindow.Call(uintptr(h))
+}
 
 const (
 	wmSetIcon  = 0x0080
@@ -111,6 +132,7 @@ func runUI(url string, noBrowser, browserMode bool) {
 	defer w.Destroy()
 	w.SetTitle("FastGrab — ফ্রি ডাউনলোড ম্যানেজার")
 	w.SetSize(1150, 820, webview2.HintNone)
+	mainWindowHwnd = w.Window()
 	setWindowIcon(w.Window())
 	w.Navigate(url)
 	w.Run()

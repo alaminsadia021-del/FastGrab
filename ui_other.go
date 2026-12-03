@@ -8,3 +8,6 @@ func runUI(url string, noBrowser, browserMode bool) {
 	}
 	select {}
 }
+
+// No native window outside Windows; the browser tab is the UI.
+func showWindow() {}

@@ -112,11 +112,22 @@ type Server struct {
 }
 
 func main() {
+	// Chrome/Edge native-messaging host mode (extension launches the app).
+	if isNativeHostInvocation() {
+		runNativeHost()
+		return
+	}
 	port := flag.Int("port", 8765, "port to listen on")
 	noBrowser := flag.Bool("no-browser", false, "do not open any window on start")
 	browserMode := flag.Bool("browser", false, "open in the browser instead of the desktop window")
 	dirFlag := flag.String("dir", "", "download folder")
 	flag.Parse()
+
+	// Single instance: if FastGrab is already running, bring its window
+	// forward instead of opening a second copy.
+	if *port == 8765 && !*noBrowser && focusExistingInstance() {
+		return
+	}
 
 	exe, err := os.Executable()
 	if err == nil {
@@ -173,6 +184,7 @@ func main() {
 	mux.HandleFunc("/api/openfolder", s.handleOpenFolder)
 	mux.HandleFunc("/api/update", s.handleUpdate)
 	mux.HandleFunc("/api/quit", s.handleQuit)
+	mux.HandleFunc("/api/show", s.handleShow)
 
 	ln, err := listenFree(*port)
 	if err != nil {
@@ -410,7 +422,7 @@ func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
 	for i := len(s.order) - 1; i >= 0; i-- {
 		jobs = append(jobs, s.jobs[s.order[i]])
 	}
-	writeJSON(w, map[string]any{"ok": true, "jobs": jobs, "dir": s.downloadDir, "version": version, "portable": portableMode})
+	writeJSON(w, map[string]any{"ok": true, "app": "FastGrab", "jobs": jobs, "dir": s.downloadDir, "version": version, "portable": portableMode})
 }
 
 func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request) {
@@ -536,6 +548,12 @@ func (s *Server) handleQuit(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(300 * time.Millisecond)
 		os.Exit(0)
 	}()
+}
+
+// handleShow brings the app window to the front (extension "open app").
+func (s *Server) handleShow(w http.ResponseWriter, r *http.Request) {
+	showWindow()
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 // ---------- Download worker ----------

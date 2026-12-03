@@ -276,6 +276,9 @@ func runInstall(dir string) {
 		return
 	}
 	_ = os.WriteFile(filepath.Join(dir, "version.txt"), []byte(setupVersion), 0o644)
+	if runtime.GOOS == "windows" {
+		registerNativeHost(dir, &st)
+	}
 	writeUninstaller(dir)
 	if runtime.GOOS == "windows" {
 		createShortcuts(dir, &st)
@@ -435,6 +438,38 @@ func allowlistAdd(policyKey, extID string) int {
 	return idx
 }
 
+// registerNativeHost registers FastGrab.exe as a Chrome/Edge native
+// messaging host so the extension can launch the app and bring its window
+// forward on demand.
+func registerNativeHost(dir string, st *installState) {
+	extID := strings.TrimSpace(readFileString(filepath.Join(dir, "extension-id.txt")))
+	if extID == "" {
+		return
+	}
+	manifest := map[string]any{
+		"name":            "com.fastgrab.host",
+		"description":     "FastGrab native host - launches the FastGrab app for the browser extension",
+		"path":            filepath.Join(dir, "FastGrab.exe"),
+		"type":            "stdio",
+		"allowed_origins": []string{"chrome-extension://" + extID + "/"},
+	}
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		return
+	}
+	manifestPath := filepath.Join(dir, "native-host.json")
+	if err := os.WriteFile(manifestPath, data, 0o644); err != nil {
+		return
+	}
+	for _, key := range []string{
+		`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.fastgrab.host`,
+		`HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.fastgrab.host`,
+	} {
+		_ = exec.Command("reg", "add", key, "/ve", "/t", "REG_SZ", "/d", manifestPath, "/f").Run()
+	}
+	st.addLog("ব্রাউজার থেকে অ্যাপ চালুর ব্যবস্থা (native host) নিবন্ধন হয়েছে")
+}
+
 func findBrowserExe(kind string) string {
 	var candidates []string
 	if kind == "chrome" {
@@ -557,7 +592,9 @@ func writeUninstaller(dir string) {
 	extCleanup := ""
 	if extID != "" {
 		extCleanup = "reg delete \"HKCU\\Software\\Google\\Chrome\\Extensions\\" + extID + "\" /f >nul 2>&1\r\n" +
-			"reg delete \"HKCU\\Software\\Microsoft\\Edge\\Extensions\\" + extID + "\" /f >nul 2>&1\r\n"
+			"reg delete \"HKCU\\Software\\Microsoft\\Edge\\Extensions\\" + extID + "\" /f >nul 2>&1\r\n" +
+			"reg delete \"HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.fastgrab.host\" /f >nul 2>&1\r\n" +
+			"reg delete \"HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.fastgrab.host\" /f >nul 2>&1\r\n"
 	}
 	// Remove only the allowlist policy values this installer added.
 	for _, line := range strings.Split(strings.TrimSpace(readFileString(filepath.Join(dir, "policy-indices.txt"))), "\n") {

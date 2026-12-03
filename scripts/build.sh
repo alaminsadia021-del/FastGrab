@@ -100,6 +100,11 @@ rem Allowlist policy: without it Chrome/Edge disable off-store extensions
 rem ("not listed in the Chrome Web Store") and the toggle stays off.
 call :allowlist "HKCU\Software\Policies\Google\Chrome\ExtensionInstallAllowlist"
 call :allowlist "HKCU\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist"
+rem Native messaging host: lets the extension launch FastGrab on demand.
+set "ESC=%DIR:\=\\%"
+> "%DIR%native-host.json" echo {"name":"com.fastgrab.host","description":"FastGrab native host","path":"%ESC%FastGrab.exe","type":"stdio","allowed_origins":["chrome-extension://%EXTID%/"]}
+reg add "HKCU\Software\Google\Chrome\NativeMessagingHosts\com.fastgrab.host" /ve /t REG_SZ /d "%DIR%native-host.json" /f >nul
+reg add "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.fastgrab.host" /ve /t REG_SZ /d "%DIR%native-host.json" /f >nul
 goto :open
 :allowlist
 reg query "%~1" 2>nul | findstr /C:"%EXTID%" >nul && goto :eof
@@ -118,6 +123,19 @@ echo ব্রাউজার খুলেছে — FastGrab এক্সটে
 echo টগল চালু না হলে ব্রাউজার একবার পুরোপুরি বন্ধ করে আবার খুলুন, তারপর টগল চালু করুন।
 echo তবু না হলে: Extensions পেজে Developer mode চালু করে 'Load unpacked' দিয়ে
 echo এই ফোল্ডারটা বেছে নিন: %DIR%extension
+pause
+EOF
+cat > dist/portable/FastGrab/Remove-Extension.bat <<EOF
+@echo off
+chcp 65001 >nul
+setlocal
+set "DIR=%~dp0"
+set /p EXTID=<"%DIR%extension-id.txt"
+reg delete "HKCU\Software\Google\Chrome\Extensions\%EXTID%" /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Edge\Extensions\%EXTID%" /f >nul 2>&1
+reg delete "HKCU\Software\Google\Chrome\NativeMessagingHosts\com.fastgrab.host" /f >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.fastgrab.host" /f >nul 2>&1
+echo FastGrab এক্সটেনশনের নিবন্ধন সরানো হয়েছে। ব্রাউজার আবার চালু করলে এক্সটেনশন চলে যাবে।
 pause
 EOF
 cat > dist/portable/FastGrab/portable.txt <<'EOF'
