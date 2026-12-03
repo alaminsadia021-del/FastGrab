@@ -378,22 +378,61 @@ func registerExtension(dir string) ([]string, string) {
 	if _, err := os.Stat(crx); err != nil {
 		return nil, extDir
 	}
-	browsers := []struct{ name, key, exe, page string }{
-		{"Chrome", `HKCU\Software\Google\Chrome\Extensions\` + extID, findBrowserExe("chrome"), "chrome://extensions"},
-		{"Edge", `HKCU\Software\Microsoft\Edge\Extensions\` + extID, findBrowserExe("edge"), "edge://extensions"},
+	browsers := []struct{ name, key, policyKey, exe, page string }{
+		{"Chrome", `HKCU\Software\Google\Chrome\Extensions\` + extID, `HKCU\Software\Policies\Google\Chrome\ExtensionInstallAllowlist`, findBrowserExe("chrome"), "chrome://extensions"},
+		{"Edge", `HKCU\Software\Microsoft\Edge\Extensions\` + extID, `HKCU\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist`, findBrowserExe("edge"), "edge://extensions"},
 	}
 	var done []string
+	var policyLines []string
 	for _, b := range browsers {
 		if b.exe == "" {
 			continue
 		}
 		_ = exec.Command("reg", "add", b.key, "/v", "path", "/t", "REG_SZ", "/d", crx, "/f").Run()
 		_ = exec.Command("reg", "add", b.key, "/v", "version", "/t", "REG_SZ", "/d", setupVersion, "/f").Run()
+		// Chrome/Edge disable off-store extensions with "not listed in the
+		// Chrome Web Store" unless the ID is on the install allowlist policy.
+		idx := allowlistAdd(b.policyKey, extID)
+		if idx > 0 {
+			policyLines = append(policyLines, fmt.Sprintf("%s|%d", b.policyKey, idx))
+		}
 		_ = exec.Command(b.exe, b.page).Start()
 		done = append(done, b.name)
 	}
+	if len(policyLines) > 0 {
+		_ = os.WriteFile(filepath.Join(dir, "policy-indices.txt"), []byte(strings.Join(policyLines, "\n")), 0o644)
+		writeUninstaller(dir) // regenerate with policy cleanup
+	}
 	copyToClipboard(extDir)
 	return done, extDir
+}
+
+// allowlistAdd adds extID to a browser ExtensionInstallAllowlist policy key
+// at the next free numbered value, returning the index used (0 on failure).
+// If the ID is already listed, its existing index is returned.
+func allowlistAdd(policyKey, extID string) int {
+	out, _ := exec.Command("reg", "query", policyKey).Output()
+	maxIdx := 0
+	for _, line := range strings.Split(string(out), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 3 && fields[1] == "REG_SZ" {
+			var n int
+			if _, err := fmt.Sscanf(fields[0], "%d", &n); err == nil {
+				if n > maxIdx {
+					maxIdx = n
+				}
+				if fields[2] == extID {
+					return n
+				}
+			}
+		}
+	}
+	idx := maxIdx + 1
+	err := exec.Command("reg", "add", policyKey, "/v", fmt.Sprint(idx), "/t", "REG_SZ", "/d", extID, "/f").Run()
+	if err != nil {
+		return 0
+	}
+	return idx
 }
 
 func findBrowserExe(kind string) string {
@@ -519,6 +558,13 @@ func writeUninstaller(dir string) {
 	if extID != "" {
 		extCleanup = "reg delete \"HKCU\\Software\\Google\\Chrome\\Extensions\\" + extID + "\" /f >nul 2>&1\r\n" +
 			"reg delete \"HKCU\\Software\\Microsoft\\Edge\\Extensions\\" + extID + "\" /f >nul 2>&1\r\n"
+	}
+	// Remove only the allowlist policy values this installer added.
+	for _, line := range strings.Split(strings.TrimSpace(readFileString(filepath.Join(dir, "policy-indices.txt"))), "\n") {
+		parts := strings.Split(strings.TrimSpace(line), "|")
+		if len(parts) == 2 {
+			extCleanup += "reg delete \"" + parts[0] + "\" /v " + parts[1] + " /f >nul 2>&1\r\n"
+		}
 	}
 	bat := "@echo off\r\n" +
 		"echo FastGrab সরানো হচ্ছে...\r\n" +

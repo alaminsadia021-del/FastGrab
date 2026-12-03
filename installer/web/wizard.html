@@ -201,7 +201,7 @@ async function addExtension() {
   const d = await api("/api/extension");
   const n = $("extNote");
   if (d.ok) {
-    n.innerHTML = "✓ <b>" + d.browsers.join(" ও ") + "</b>-এ এক্সটেনশন নিবন্ধন করা হয়েছে এবং ব্রাউজার খোলা হয়েছে। ব্রাউজারে <b>'Enable extension' / 'চালু করুন'</b> চাপলেই যোগ হয়ে যাবে। (ব্রাউজার আগে থেকে চালু থাকলে একবার বন্ধ করে আবার খুলুন।)<br><br>বার্তা না এলে: Extensions পেজে Developer mode চালু করে <b>Load unpacked</b> দিয়ে এই ফোল্ডারটা বেছে নিন: <b>" + d.extDir + "</b> (পথটা কপি করে রাখা হয়েছে)।";
+    n.innerHTML = "✓ <b>" + d.browsers.join(" ও ") + "</b>-এ এক্সটেনশন নিবন্ধন করা হয়েছে এবং ব্রাউজার খোলা হয়েছে। ব্রাউজারে FastGrab এক্সটেনশনের <b>টগলটা চালু</b> করুন (বা 'Enable extension' বার্তা এলে সেটা চাপুন)। টগল চালু না হলে ব্রাউজার একবার পুরোপুরি বন্ধ করে আবার খুলুন, তারপর টগল চালু করুন।<br><br>তবু না হলে: Extensions পেজে Developer mode চালু করে <b>Load unpacked</b> দিয়ে এই ফোল্ডারটা বেছে নিন: <b>" + d.extDir + "</b> (পথটা কপি করে রাখা হয়েছে)।";
     $("extBtn").textContent = "✓ নিবন্ধন সম্পন্ন";
   } else {
     n.className = "note warn";

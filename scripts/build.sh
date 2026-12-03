@@ -96,12 +96,27 @@ reg add "HKCU\Software\Google\Chrome\Extensions\%EXTID%" /v path /t REG_SZ /d "%
 reg add "HKCU\Software\Google\Chrome\Extensions\%EXTID%" /v version /t REG_SZ /d "$VERSION_NUM" /f >nul
 reg add "HKCU\Software\Microsoft\Edge\Extensions\%EXTID%" /v path /t REG_SZ /d "%DIR%extension.crx" /f >nul
 reg add "HKCU\Software\Microsoft\Edge\Extensions\%EXTID%" /v version /t REG_SZ /d "$VERSION_NUM" /f >nul
+rem Allowlist policy: without it Chrome/Edge disable off-store extensions
+rem ("not listed in the Chrome Web Store") and the toggle stays off.
+call :allowlist "HKCU\Software\Policies\Google\Chrome\ExtensionInstallAllowlist"
+call :allowlist "HKCU\Software\Policies\Microsoft\Edge\ExtensionInstallAllowlist"
+goto :open
+:allowlist
+reg query "%~1" 2>nul | findstr /C:"%EXTID%" >nul && goto :eof
+for /L %%i in (1,1,20) do (
+  reg query "%~1" /v %%i >nul 2>&1 || (
+    reg add "%~1" /v %%i /t REG_SZ /d "%EXTID%" /f >nul
+    goto :eof
+  )
+)
+goto :eof
+:open
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" chrome://extensions
 if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" start "" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" edge://extensions
 echo.
-echo ব্রাউজার খুলেছে — 'Enable extension' / 'চালু করুন' চাপলেই যোগ হয়ে যাবে।
-echo (ব্রাউজার আগে থেকে চালু থাকলে একবার বন্ধ করে আবার খুলুন।)
-echo বার্তা না এলে: Extensions পেজে Developer mode চালু করে 'Load unpacked' দিয়ে
+echo ব্রাউজার খুলেছে — FastGrab এক্সটেনশনের টগলটা চালু করুন।
+echo টগল চালু না হলে ব্রাউজার একবার পুরোপুরি বন্ধ করে আবার খুলুন, তারপর টগল চালু করুন।
+echo তবু না হলে: Extensions পেজে Developer mode চালু করে 'Load unpacked' দিয়ে
 echo এই ফোল্ডারটা বেছে নিন: %DIR%extension
 pause
 EOF
