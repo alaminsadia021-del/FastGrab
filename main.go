@@ -179,6 +179,7 @@ func main() {
 	mux.HandleFunc("/api/resume", s.handleResume)
 	mux.HandleFunc("/guide", s.handleGuide)
 	mux.HandleFunc("/api/openext", s.handleOpenExt)
+	mux.HandleFunc("/api/openextpage", s.handleOpenExtPage)
 	mux.HandleFunc("/api/clear", s.handleClear)
 	mux.HandleFunc("/api/settings", s.handleSettings)
 	mux.HandleFunc("/api/openfolder", s.handleOpenFolder)
@@ -422,7 +423,11 @@ func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
 	for i := len(s.order) - 1; i >= 0; i-- {
 		jobs = append(jobs, s.jobs[s.order[i]])
 	}
-	writeJSON(w, map[string]any{"ok": true, "app": "FastGrab", "jobs": jobs, "dir": s.downloadDir, "version": version, "portable": portableMode})
+	extID := ""
+	if b, err := os.ReadFile(filepath.Join(exeDir, "extension-id.txt")); err == nil {
+		extID = strings.TrimSpace(string(b))
+	}
+	writeJSON(w, map[string]any{"ok": true, "app": "FastGrab", "jobs": jobs, "dir": s.downloadDir, "version": version, "portable": portableMode, "extDir": filepath.Join(exeDir, "extension"), "extId": extID})
 }
 
 func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request) {
@@ -490,6 +495,40 @@ func (s *Server) handleOpenExt(w http.ResponseWriter, r *http.Request) {
 	dir := filepath.Join(exeDir, "extension")
 	openFolderPath(dir)
 	writeJSON(w, map[string]any{"ok": true, "dir": dir})
+}
+
+// handleOpenExtPage opens the browser's extensions page (Chrome/Edge).
+func (s *Server) handleOpenExtPage(w http.ResponseWriter, r *http.Request) {
+	opened := openExtensionsPage()
+	writeJSON(w, map[string]any{"ok": opened})
+}
+
+func openExtensionsPage() bool {
+	if runtime.GOOS == "windows" {
+		candidates := []struct{ exe, page string }{
+			{filepath.Join(os.Getenv("ProgramFiles"), `Google\Chrome\Application\chrome.exe`), "chrome://extensions"},
+			{filepath.Join(os.Getenv("ProgramFiles(x86)"), `Google\Chrome\Application\chrome.exe`), "chrome://extensions"},
+			{filepath.Join(os.Getenv("LOCALAPPDATA"), `Google\Chrome\Application\chrome.exe`), "chrome://extensions"},
+			{filepath.Join(os.Getenv("ProgramFiles(x86)"), `Microsoft\Edge\Application\msedge.exe`), "edge://extensions"},
+			{filepath.Join(os.Getenv("ProgramFiles"), `Microsoft\Edge\Application\msedge.exe`), "edge://extensions"},
+		}
+		opened := false
+		for _, c := range candidates {
+			if _, err := os.Stat(c.exe); err == nil {
+				if exec.Command(c.exe, c.page).Start() == nil {
+					opened = true
+				}
+				break // one browser is enough
+			}
+		}
+		return opened
+	}
+	for _, name := range []string{"google-chrome", "chromium", "chromium-browser", "microsoft-edge"} {
+		if p, err := exec.LookPath(name); err == nil {
+			return exec.Command(p, "chrome://extensions").Start() == nil
+		}
+	}
+	return false
 }
 
 func (s *Server) handleClear(w http.ResponseWriter, r *http.Request) {

@@ -19,7 +19,50 @@ var (
 	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
 	procBringWindowToTop      = user32.NewProc("BringWindowToTop")
 	procIsIconic              = user32.NewProc("IsIconic")
+	procSystemParametersInfoW = user32.NewProc("SystemParametersInfoW")
+	procSetWindowPos          = user32.NewProc("SetWindowPos")
 )
+
+type rect struct{ Left, Top, Right, Bottom int32 }
+
+// fitWindowToWorkArea sizes the window to fit the screen work area (so
+// Restore Down never spills off-screen) and centers it. The user can
+// still resize freely; maximize/fullscreen behaves as usual.
+func fitWindowToWorkArea(w interface {
+	SetSize(int, int, webview2.Hint)
+	Window() unsafe.Pointer
+}) {
+	var wa rect
+	const spiGetWorkArea = 0x0030
+	r, _, _ := procSystemParametersInfoW.Call(spiGetWorkArea, 0, uintptr(unsafe.Pointer(&wa)), 0)
+	workW, workH := 1280, 800
+	if r != 0 && wa.Right > wa.Left && wa.Bottom > wa.Top {
+		workW = int(wa.Right - wa.Left)
+		workH = int(wa.Bottom - wa.Top)
+	}
+	winW := 1150
+	if max := workW * 94 / 100; winW > max {
+		winW = max
+	}
+	winH := 800
+	if max := workH * 94 / 100; winH > max {
+		winH = max
+	}
+	if winW < 720 {
+		winW = 720
+	}
+	if winH < 520 {
+		winH = 520
+	}
+	w.SetSize(720, 520, webview2.HintMin)
+	w.SetSize(winW, winH, webview2.HintNone)
+	if hwnd := w.Window(); hwnd != nil && r != 0 {
+		x := int(wa.Left) + (workW-winW)/2
+		y := int(wa.Top) + (workH-winH)/2
+		const swpNoZOrder = 0x0004
+		procSetWindowPos.Call(uintptr(hwnd), 0, uintptr(x), uintptr(y), uintptr(winW), uintptr(winH), swpNoZOrder)
+	}
+}
 
 var mainWindowHwnd unsafe.Pointer
 
@@ -131,7 +174,7 @@ func runUI(url string, noBrowser, browserMode bool) {
 	}
 	defer w.Destroy()
 	w.SetTitle("FastGrab — ফ্রি ডাউনলোড ম্যানেজার")
-	w.SetSize(1150, 820, webview2.HintNone)
+	fitWindowToWorkArea(w)
 	mainWindowHwnd = w.Window()
 	setWindowIcon(w.Window())
 	w.Navigate(url)

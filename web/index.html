@@ -17,77 +17,99 @@
 :root{
   --bg:#f2f6fb; --card:#ffffff; --ink:#16233a; --muted:#68788f; --line:#e2eaf4;
   --green:#16a34a; --green2:#22c55e; --blue:#0284c7; --sky:#38bdf8;
-  --amber:#d97706; --red:#dc2626; --radius:18px;
-  --shadow:0 10px 30px rgba(22,35,58,.08), 0 2px 8px rgba(22,35,58,.05);
+  --amber:#d97706; --red:#dc2626; --radius:16px;
+  --shadow:0 8px 24px rgba(22,35,58,.07), 0 2px 6px rgba(22,35,58,.05);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali','Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#eaf3ff 0%,var(--bg) 240px);color:var(--ink);min-height:100vh}
-.wrap{max-width:920px;margin:0 auto;padding:22px 16px 90px}
-header.top{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#0ea5e9,#22c55e);border-radius:22px;padding:20px 22px;color:#fff;box-shadow:var(--shadow);margin-bottom:18px}
-.logo{width:58px;height:58px;flex:0 0 auto;border-radius:16px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
-.logo svg{width:32px;height:32px}
-h1{margin:0;font-size:27px;font-weight:700;letter-spacing:.2px;line-height:1.15}
-.sub{opacity:.93;font-size:15px;margin-top:3px}
-.ver{margin-left:auto;background:rgba(255,255,255,.22);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
-.step{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+html,body{height:100%}
+body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali','Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#eaf3ff 0%,var(--bg) 220px);color:var(--ink);overflow:hidden}
+.app{display:flex;flex-direction:column;height:100vh;max-width:1020px;margin:0 auto;padding:12px 14px 0}
+header.top{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#0ea5e9,#22c55e);border-radius:18px;padding:12px 16px;color:#fff;box-shadow:var(--shadow);flex:0 0 auto}
+.logo{width:44px;height:44px;flex:0 0 auto;border-radius:13px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
+.logo svg{width:25px;height:25px}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px;line-height:1.15}
+.sub{opacity:.93;font-size:13px;margin-top:2px}
+.ver{margin-left:auto;background:rgba(255,255,255,.22);padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+nav.menu{display:flex;gap:8px;margin:12px 0 12px;flex:0 0 auto;flex-wrap:wrap}
+.mtab{position:relative;padding:10px 20px;border-radius:13px;background:#fff;border:1.5px solid var(--line);color:var(--muted);cursor:pointer;font-size:15.5px;font-weight:700;transition:all .15s;box-shadow:var(--shadow)}
+.mtab:hover{border-color:var(--sky);color:var(--ink)}
+.mtab.active{background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(56,189,248,.35)}
+.mtab .count{display:inline-block;min-width:21px;text-align:center;background:#dc2626;color:#fff;border-radius:99px;font-size:12px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.mtab .count.zero{display:none}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.panel{display:none;flex:1;min-height:0;flex-direction:column}
+.panel.active{display:flex}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card + .card{margin-top:12px}
+.scrollarea{flex:1;min-height:0;overflow-y:auto;padding-right:2px}
+.step{display:flex;gap:11px;align-items:flex-start;margin-bottom:12px}
 .step:last-child{margin-bottom:0}
-.num{width:30px;height:30px;flex:0 0 auto;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:16px;margin-top:2px}
+.num{width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;margin-top:2px}
 .stepbody{flex:1;min-width:0}
-label{font-size:15px;font-weight:600;display:block;margin-bottom:7px}
-input[type=text]{width:100%;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:16px;font-family:inherit}
+label{font-size:14.5px;font-weight:600;display:block;margin-bottom:6px}
+input[type=text]{width:100%;padding:12px 14px;border-radius:11px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:15.5px;font-family:inherit}
 input[type=text]:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
-.row>div{flex:1;min-width:170px}
-select{width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:16px;font-family:inherit}
+.row{display:flex;gap:11px;flex-wrap:wrap;align-items:stretch}
+.row>div{flex:1;min-width:160px}
+select{width:100%;padding:11px 13px;border-radius:11px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:15.5px;font-family:inherit}
 select:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
-button{border:0;border-radius:12px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;background:linear-gradient(135deg,var(--green2),var(--green));box-shadow:0 6px 16px rgba(34,197,94,.3);transition:transform .08s,filter .15s}
+button{border:0;border-radius:11px;padding:11px 20px;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;color:#fff;background:linear-gradient(135deg,var(--green2),var(--green));box-shadow:0 5px 14px rgba(34,197,94,.28);transition:transform .08s,filter .15s}
 button:hover{filter:brightness(1.06)} button:active{transform:translateY(1px)}
 button.secondary{background:#eef4fb;color:var(--ink);border:1.5px solid var(--line);box-shadow:none;font-weight:600}
 button.secondary:hover{background:#e3eef9}
-button.small{padding:9px 15px;font-size:14px;border-radius:10px}
-button.danger{background:#fef2f2;color:var(--red);border:1.5px solid #fecaca;box-shadow:none;padding:8px 14px;font-size:14px}
-button.pauseb{background:#fffbeb;color:var(--amber);border:1.5px solid #fde68a;box-shadow:none;padding:8px 14px;font-size:14px}
-button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;box-shadow:none;padding:8px 14px;font-size:14px}
-.bigdl{width:100%;padding:16px;font-size:18px;border-radius:14px}
-.check{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;padding:12px 4px;cursor:pointer}
-.check input{width:20px;height:20px;accent-color:var(--green);cursor:pointer}
-#info{display:none;gap:16px;margin-top:16px;background:#f4f9ff;border:1.5px solid #dbeafe;border-radius:14px;padding:14px;align-items:center}
-#info img{width:168px;height:95px;object-fit:cover;border-radius:10px;background:#dbeafe;flex:0 0 auto}
-#info .t{font-weight:700;font-size:17px;line-height:1.4}
-#info .m{color:var(--muted);font-size:14px;margin-top:5px;line-height:1.7}
-.hint{color:var(--muted);font-size:14px;line-height:1.8}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tab{padding:9px 18px;border-radius:99px;background:#eef4fb;border:1.5px solid var(--line);color:var(--muted);cursor:pointer;font-size:15px;font-weight:600;transition:all .15s}
-.tab:hover{border-color:var(--sky);color:var(--ink)}
-.tab.active{background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(56,189,248,.35)}
-.job{background:#fbfdff;border:1.5px solid var(--line);border-radius:14px;padding:15px;margin-bottom:11px;transition:border-color .15s}
+button.small{padding:8px 14px;font-size:13.5px;border-radius:9px}
+button.danger{background:#fef2f2;color:var(--red);border:1.5px solid #fecaca;box-shadow:none;padding:7px 13px;font-size:13.5px}
+button.pauseb{background:#fffbeb;color:var(--amber);border:1.5px solid #fde68a;box-shadow:none;padding:7px 13px;font-size:13.5px}
+button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;box-shadow:none;padding:7px 13px;font-size:13.5px}
+.bigdl{width:100%;padding:14px;font-size:17px;border-radius:13px}
+.check{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;padding:11px 4px;cursor:pointer}
+.check input{width:19px;height:19px;accent-color:var(--green);cursor:pointer}
+#info{display:none;gap:14px;margin-top:14px;background:#f4f9ff;border:1.5px solid #dbeafe;border-radius:13px;padding:12px;align-items:center}
+#info img{width:150px;height:85px;object-fit:cover;border-radius:9px;background:#dbeafe;flex:0 0 auto}
+#info .t{font-weight:700;font-size:16px;line-height:1.4}
+#info .m{color:var(--muted);font-size:13.5px;margin-top:4px;line-height:1.65}
+.hint{color:var(--muted);font-size:13.5px;line-height:1.75}
+.sectitle{font-size:16px;font-weight:700;margin:0 0 10px}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.ftabs{display:flex;gap:7px;flex-wrap:wrap}
+.ftab{padding:7px 15px;border-radius:99px;background:#eef4fb;border:1.5px solid var(--line);color:var(--muted);cursor:pointer;font-size:14px;font-weight:600;transition:all .15s}
+.ftab:hover{border-color:var(--sky);color:var(--ink)}
+.ftab.active{background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(56,189,248,.3)}
+.job{background:#fbfdff;border:1.5px solid var(--line);border-radius:13px;padding:13px 14px;margin-bottom:10px;transition:border-color .15s}
 .job:hover{border-color:#c7dcf5}
-.job .top{display:flex;gap:12px;align-items:flex-start}
-.ficon{width:44px;height:44px;flex:0 0 auto;border-radius:11px;background:linear-gradient(135deg,#e0f2fe,#dcfce7);display:flex;align-items:center;justify-content:center;font-size:22px}
-.job .title{font-weight:700;font-size:16px;word-break:break-word;line-height:1.4}
-.job .meta{color:var(--muted);font-size:13px;margin-top:3px;word-break:break-all;line-height:1.6}
-.badge{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;white-space:nowrap;margin-left:auto}
+.job .top{display:flex;gap:11px;align-items:flex-start}
+.ficon{width:40px;height:40px;flex:0 0 auto;border-radius:10px;background:linear-gradient(135deg,#e0f2fe,#dcfce7);display:flex;align-items:center;justify-content:center;font-size:20px}
+.job .title{font-weight:700;font-size:15.5px;word-break:break-word;line-height:1.4}
+.job .meta{color:var(--muted);font-size:12.5px;margin-top:2px;word-break:break-all;line-height:1.55}
+.badge{font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:99px;white-space:nowrap;margin-left:auto}
 .b-queued{background:#e2e8f0;color:#475569}.b-downloading{background:#e0f2fe;color:#0369a1}.b-done{background:#dcfce7;color:#15803d}.b-error{background:#fee2e2;color:#b91c1c}.b-cancelled{background:#e7e5e4;color:#57534e}.b-paused{background:#fef3c7;color:#b45309}
-.bar{height:13px;background:#e8eff7;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar{height:11px;background:#e8eff7;border-radius:99px;overflow:hidden;margin:10px 0 7px}
 .bar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--sky),var(--green2));transition:width .4s ease}
-.stats{display:flex;gap:8px;flex-wrap:wrap}
-.chip{background:#eef4fb;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;color:#3d4f6d;font-weight:600}
-.jobbtns{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
-.err{color:var(--red);font-size:14px;margin-top:8px;word-break:break-word;background:#fef2f2;border-radius:9px;padding:8px 11px}
-.empty{color:var(--muted);text-align:center;padding:34px 16px;border:2px dashed var(--line);border-radius:14px;font-size:16px;line-height:1.9}
-.empty .big{font-size:40px;display:block;margin-bottom:6px}
-.footerbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-top:1.5px solid var(--line);padding:11px 18px;display:flex;gap:22px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:15px;font-weight:600;z-index:10}
+.stats{display:flex;gap:7px;flex-wrap:wrap}
+.chip{background:#eef4fb;border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:12.5px;color:#3d4f6d;font-weight:600}
+.jobbtns{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.err{color:var(--red);font-size:13.5px;margin-top:7px;word-break:break-word;background:#fef2f2;border-radius:9px;padding:7px 10px}
+.empty{color:var(--muted);text-align:center;padding:26px 16px;border:2px dashed var(--line);border-radius:13px;font-size:15px;line-height:1.85}
+.empty .big{font-size:34px;display:block;margin-bottom:4px}
+.minihead{display:flex;align-items:center;gap:8px;margin:14px 2px 8px}
+.minihead .sectitle{margin:0}
+.minihead button{margin-left:auto}
+.extsteps{counter-reset:es;list-style:none;padding:0;margin:10px 0}
+.extsteps li{counter-increment:es;position:relative;padding:8px 0 8px 40px;line-height:1.7;font-size:14.5px;border-bottom:1px dashed var(--line)}
+.extsteps li:last-child{border-bottom:0}
+.extsteps li::before{content:counter(es,bengali);position:absolute;left:0;top:7px;width:27px;height:27px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.pathbox{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+.pathbox code{flex:1;background:#f4f9ff;border:1.5px solid #dbeafe;border-radius:10px;padding:10px 12px;font-size:13px;word-break:break-all;display:flex;align-items:center}
+.footerbar{flex:0 0 auto;background:rgba(255,255,255,.92);border-top:1.5px solid var(--line);padding:9px 14px;display:flex;gap:20px;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:14px;font-weight:600;margin:12px -14px 0}
 .footerbar b{color:var(--green)}
-#toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%) translateY(20px);background:#16233a;color:#fff;padding:13px 22px;border-radius:12px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:all .3s;z-index:20;max-width:90vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:58px;transform:translateX(-50%) translateY(20px);background:#16233a;color:#fff;padding:12px 20px;border-radius:11px;font-size:14.5px;font-weight:600;opacity:0;pointer-events:none;transition:all .3s;z-index:20;max-width:90vw;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@media(max-width:640px){#info{flex-direction:column;align-items:flex-start}#info img{width:100%;height:auto;aspect-ratio:16/9}.ver{display:none}h1{font-size:23px}}
+@media(max-width:680px){#info{flex-direction:column;align-items:flex-start}#info img{width:100%;height:auto;aspect-ratio:16/9}.ver{display:none}h1{font-size:20px}.mtab{padding:9px 14px;font-size:14.5px}}
+@media(max-height:720px){.card{padding:13px 15px}.step{margin-bottom:9px}header.top{padding:10px 14px}.logo{width:38px;height:38px}h1{font-size:20px}.sub{display:none}.bigdl{padding:12px}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
   <header class="top">
     <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3v10m0 0l-4-4m4 4l4-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></div>
     <div>
@@ -97,91 +119,149 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
     <span class="ver">v<span id="ver"></span></span>
   </header>
 
-  <div class="card">
-    <div class="step">
-      <span class="num">১</span>
-      <div class="stepbody">
-        <label for="url">ভিডিওর লিংক দিন</label>
-        <input type="text" id="url" placeholder="এখানে ভিডিওর লিংক পেস্ট করুন…">
-      </div>
-    </div>
-    <div class="step">
-      <span class="num">২</span>
-      <div class="stepbody">
-        <div class="row">
-          <div>
-            <label for="quality">কোয়ালিটি বেছে নিন</label>
-            <select id="quality">
-              <option value="best">সেরা কোয়ালিটি (Best)</option>
-              <option value="1080">1080p — Full HD</option>
-              <option value="720">720p — HD</option>
-              <option value="480">480p</option>
-              <option value="360">360p — ছোট সাইজ</option>
-              <option value="audio">শুধু অডিও (MP3)</option>
-            </select>
-          </div>
-          <div style="flex:0 0 auto">
-            <label>প্লেলিস্ট</label>
-            <span class="check"><input type="checkbox" id="playlist"> পুরোটা নামাও</span>
-          </div>
-          <div style="flex:0 0 auto">
-            <label>&nbsp;</label>
-            <button class="secondary" id="infoBtn">ভিডিওর তথ্য দেখো</button>
+  <nav class="menu" id="menu">
+    <span class="mtab active" data-panel="download">⬇ ডাউনলোড</span>
+    <span class="mtab" data-panel="jobs">📋 ডাউনলোডসমূহ<span class="count zero" id="menuCount">0</span></span>
+    <span class="mtab" data-panel="ext">🧩 এক্সটেনশন</span>
+    <span class="mtab" data-panel="settings">⚙️ সেটিংস</span>
+  </nav>
+
+  <main>
+    <!-- Download -->
+    <section class="panel active" id="panel-download">
+      <div class="card">
+        <div class="step">
+          <span class="num">১</span>
+          <div class="stepbody">
+            <label for="url">ভিডিওর লিংক দিন</label>
+            <input type="text" id="url" placeholder="এখানে ভিডিওর লিংক পেস্ট করুন…">
           </div>
         </div>
+        <div class="step">
+          <span class="num">২</span>
+          <div class="stepbody">
+            <div class="row">
+              <div>
+                <label for="quality">কোয়ালিটি বেছে নিন</label>
+                <select id="quality">
+                  <option value="best">সেরা কোয়ালিটি (Best)</option>
+                  <option value="1080">1080p — Full HD</option>
+                  <option value="720">720p — HD</option>
+                  <option value="480">480p</option>
+                  <option value="360">360p — ছোট সাইজ</option>
+                  <option value="audio">শুধু অডিও (MP3)</option>
+                </select>
+              </div>
+              <div style="flex:0 0 auto">
+                <label>প্লেলিস্ট</label>
+                <span class="check"><input type="checkbox" id="playlist"> পুরোটা নামাও</span>
+              </div>
+              <div style="flex:0 0 auto">
+                <label>&nbsp;</label>
+                <button class="secondary" id="infoBtn">ভিডিওর তথ্য দেখো</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="num">৩</span>
+          <div class="stepbody">
+            <button class="bigdl" id="dlBtn">⬇ &nbsp;ডাউনলোড শুরু করো</button>
+          </div>
+        </div>
+        <div id="info">
+          <img id="thumb" alt="">
+          <div><div class="t" id="ititle"></div><div class="m" id="imeta"></div></div>
+        </div>
+        <div class="hint" style="margin-top:12px">একসাথে ৩টি ডাউনলোড চলতে পারে, প্রতিটিতে ৮টি প্যারালাল অংশে নামে বলে গতি বেশি পাবেন। শুধু নিজের অধিকার আছে এমন কনটেন্ট ডাউনলোড করুন এবং সাইটের নিয়ম মেনে চলুন।</div>
       </div>
-    </div>
-    <div class="step">
-      <span class="num">৩</span>
-      <div class="stepbody">
-        <button class="bigdl" id="dlBtn">⬇ &nbsp;ডাউনলোড শুরু করো</button>
+      <div class="minihead">
+        <p class="sectitle">চলমান ডাউনলোড</p>
+        <button class="secondary small" onclick="showPanel('jobs')">সব ডাউনলোড দেখো →</button>
       </div>
-    </div>
-    <div id="info">
-      <img id="thumb" alt="">
-      <div><div class="t" id="ititle"></div><div class="m" id="imeta"></div></div>
-    </div>
-    <div class="hint" style="margin-top:14px">একসাথে ৩টি ডাউনলোড চলতে পারে, প্রতিটিতে ৮টি প্যারালাল অংশে নামে বলে গতি বেশি পাবেন। শুধু নিজের অধিকার আছে এমন কনটেন্ট ডাউনলোড করুন এবং সাইটের নিয়ম মেনে চলুন।</div>
-  </div>
+      <div class="scrollarea" id="miniJobs"></div>
+    </section>
 
-  <div class="card">
-    <div class="toolbar">
-      <button class="secondary small" id="openBtn">📂 ডাউনলোড ফোল্ডার</button>
-      <button class="secondary small" id="extBtn">🧩 ব্রাউজার এক্সটেনশন</button>
-      <button class="secondary small" id="updateBtn">🔄 ইঞ্জিন আপডেট</button>
-      <button class="secondary small" id="clearBtn">সম্পন্নগুলো মুছো</button>
-      <button class="secondary small" id="quitBtn">বন্ধ করো</button>
-    </div>
-    <label for="dir">ডাউনলোড ফোল্ডার</label>
-    <div class="row">
-      <div style="flex:3"><input type="text" id="dir"></div>
-      <div style="flex:0 0 auto"><button class="secondary" id="saveDir">সেভ করো</button></div>
-    </div>
-    <div style="height:16px"></div>
-    <div class="tabs" id="tabs">
-      <span class="tab active" data-f="all">সব</span>
-      <span class="tab" data-f="active">চলমান</span>
-      <span class="tab" data-f="paused">বিরতি</span>
-      <span class="tab" data-f="done">সম্পন্ন</span>
-      <span class="tab" data-f="error">সমস্যা</span>
-    </div>
-    <div id="jobs"><div class="empty"><span class="big">⬇️</span>এখনো কোনো ডাউনলোড নেই।<br>উপরে লিংক দিয়ে শুরু করুন।</div></div>
-  </div>
+    <!-- Downloads -->
+    <section class="panel" id="panel-jobs">
+      <div class="toolbar">
+        <div class="ftabs" id="ftabs">
+          <span class="ftab active" data-f="all">সব</span>
+          <span class="ftab" data-f="active">চলমান</span>
+          <span class="ftab" data-f="paused">বিরতি</span>
+          <span class="ftab" data-f="done">সম্পন্ন</span>
+          <span class="ftab" data-f="error">সমস্যা</span>
+        </div>
+        <button class="secondary small" id="clearBtn" style="margin-left:auto">সম্পন্নগুলো মুছো</button>
+      </div>
+      <div class="scrollarea" id="jobs"></div>
+    </section>
 
-  <div class="hint" style="text-align:center">FastGrab • ইঞ্জিন: yt-dlp + ffmpeg (ফ্রি ও ওপেন সোর্স) • ফন্ট: Hind Siliguri</div>
+    <!-- Extension -->
+    <section class="panel" id="panel-ext">
+      <div class="scrollarea">
+        <div class="card">
+          <p class="sectitle">🧩 ব্রাউজার এক্সটেনশন</p>
+          <div class="hint">এক্সটেনশন যোগ থাকলে যেকোনো ভিডিও পেজ থেকে এক ক্লিকে ডাউনলোড করা যায়। অ্যাপ বন্ধ থাকলেও এক্সটেনশন নিজে অ্যাপ চালু করে নেবে।</div>
+          <ol class="extsteps">
+            <li>নিচের <b>"Extensions পেজ খুলো"</b> বোতাম চাপুন — Chrome/Edge-এর এক্সটেনশন পেজ খুলবে।</li>
+            <li>সেখানে <b>FastGrab</b> এক্সটেনশনের <b>টগলটা চালু</b> করুন। টগল চালু না হলে ব্রাউজার একবার পুরোপুরি বন্ধ করে আবার খুলুন।</li>
+            <li>এক্সটেনশন তালিকায় না থাকলে পেজের <b>Developer mode</b> চালু করে <b>Load unpacked</b> চেপে নিচের ফোল্ডারটা বেছে নিন।</li>
+          </ol>
+          <label>এক্সটেনশন ফোল্ডার</label>
+          <div class="pathbox"><code id="extDir">…</code><button class="secondary small" id="copyExtDir">কপি করো</button></div>
+          <div class="toolbar" style="margin-top:12px">
+            <button id="extPageBtn">Extensions পেজ খুলো</button>
+            <button class="secondary" id="extFolderBtn">📂 এক্সটেনশন ফোল্ডার খুলো</button>
+            <button class="secondary" id="guideBtn">সম্পূর্ণ গাইড দেখো</button>
+          </div>
+          <div class="hint">এক্সটেনশন আইডি: <span id="extId">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="panel" id="panel-settings">
+      <div class="scrollarea">
+        <div class="card">
+          <p class="sectitle">⚙️ সেটিংস</p>
+          <label for="dir">ডাউনলোড ফোল্ডার</label>
+          <div class="row">
+            <div style="flex:3"><input type="text" id="dir"></div>
+            <div style="flex:0 0 auto"><button class="secondary" id="saveDir">সেভ করো</button></div>
+          </div>
+          <div class="toolbar" style="margin-top:14px">
+            <button class="secondary small" id="openBtn">📂 ডাউনলোড ফোল্ডার খুলো</button>
+            <button class="secondary small" id="updateBtn">🔄 ইঞ্জিন আপডেট</button>
+            <button class="secondary small" id="quitBtn">FastGrab বন্ধ করো</button>
+          </div>
+          <div class="hint">ইঞ্জিন আপডেট করলে yt-dlp-এর সর্বশেষ সংস্করণ আসে — কোনো সাইট থেকে ডাউনলোড আটকে গেলে আগে এটা চেষ্টা করুন।</div>
+        </div>
+        <div class="card">
+          <p class="sectitle">FastGrab সম্পর্কে</p>
+          <div class="hint">সংস্করণ: <b id="aboutVer">—</b><span id="aboutPortable"></span><br>ইঞ্জিন: yt-dlp + ffmpeg (ফ্রি ও ওপেন সোর্স) • ফন্ট: Hind Siliguri<br>FastGrab সম্পূর্ণ ফ্রি, বিজ্ঞাপন ছাড়া।</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="footerbar"><span>⬇ মোট গতি: <b id="totalSpeed">0 B/s</b></span><span id="activeCount"></span><span id="doneCount"></span></div>
 </div>
-
-<div class="footerbar"><span>⬇ মোট গতি: <b id="totalSpeed">0 B/s</b></span><span id="activeCount"></span><span id="doneCount"></span></div>
 <div id="toast"></div>
 
 <script>
 const $=id=>document.getElementById(id);
-let lastTitle="";
+let lastTitle="", curFilter="all", allJobs=[];
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200);}
 async function api(path,body){
   const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
   return r.json();
 }
+function showPanel(name){
+  document.querySelectorAll(".mtab").forEach(t=>t.classList.toggle("active",t.dataset.panel===name));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name));
+}
+document.querySelectorAll(".mtab").forEach(t=>t.onclick=()=>showPanel(t.dataset.panel));
 function blobCheck(url){if(/^blob:/i.test(url)){toast("এটা blob লিংক — এটা দিয়ে নামবে না। ভিডিওর পেজের লিংক (address bar-এর লিংক) দিন।");$("url").focus();return true;}return false;}
 $("infoBtn").onclick=async()=>{
   const url=$("url").value.trim(); if(!url){toast("আগে ভিডিওর লিংক দিন");$("url").focus();return;} if(blobCheck(url))return;
@@ -201,16 +281,19 @@ $("dlBtn").onclick=async()=>{
   if(!d.ok){toast(d.error||"সমস্যা হয়েছে");return;}
   toast("ডাউনলোড শুরু হয়েছে ✓");
   $("url").value=""; lastTitle=""; $("info").style.display="none";
+  showPanel("jobs");
   refresh();
 };
 $("openBtn").onclick=()=>api("/api/openfolder",{});
-$("extBtn").onclick=()=>{window.open("/guide","_blank");};
+$("extFolderBtn").onclick=()=>api("/api/openext",{});
+$("extPageBtn").onclick=async()=>{const d=await api("/api/openextpage",{});if(!d.ok)toast("ব্রাউজার খোলা যায়নি — Chrome/Edge নিজে খুলে chrome://extensions লিখুন");};
+$("guideBtn").onclick=()=>{window.open("/guide","_blank");};
+$("copyExtDir").onclick=async()=>{try{await navigator.clipboard.writeText($("extDir").textContent);toast("ফোল্ডারের পথ কপি হয়েছে ✓");}catch(e){toast("কপি করা যায়নি — পথটা হাতে লিখে নিন");}};
 $("clearBtn").onclick=async()=>{await api("/api/clear",{});refresh();};
 $("saveDir").onclick=async()=>{await api("/api/settings",{dir:$("dir").value});toast("ফোল্ডার সেভ হয়েছে ✓");};
 $("updateBtn").onclick=async()=>{$("updateBtn").textContent="আপডেট হচ্ছে…";const d=await api("/api/update",{});$("updateBtn").textContent="🔄 ইঞ্জিন আপডেট";toast(d.ok?"ইঞ্জিন আপডেট সম্পন্ন ✓":"আপডেট হয়নি, আবার চেষ্টা করুন");};
 $("quitBtn").onclick=async()=>{if(confirm("FastGrab বন্ধ করবেন?")){await api("/api/quit",{});document.body.innerHTML="<div style='padding:60px 20px;text-align:center;font-family:inherit;font-size:18px'>FastGrab বন্ধ হয়েছে। আবার চালু করতে ডেস্কটপের FastGrab আইকনে ক্লিক করুন।</div>";}};
-let curFilter="all";
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));t.classList.add("active");curFilter=t.dataset.f;refresh();});
+document.querySelectorAll(".ftab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".ftab").forEach(x=>x.classList.remove("active"));t.classList.add("active");curFilter=t.dataset.f;renderJobs();});
 async function cancelJob(id){await api("/api/cancel",{id});refresh();}
 async function pauseJob(id){await api("/api/pause",{id});refresh();}
 async function resumeJob(id){await api("/api/resume",{id});refresh();}
@@ -218,18 +301,8 @@ function parseSpeed(s){if(!s)return 0;const m=s.match(/([\d.]+)\s*([KMGT]?i?B)\/
 function fmtSpeed(b){if(b>=1e9)return (b/1e9).toFixed(2)+" GB/s";if(b>=1e6)return (b/1e6).toFixed(2)+" MB/s";if(b>=1e3)return (b/1e3).toFixed(1)+" KB/s";return Math.round(b)+" B/s";}
 function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 const statusBn={queued:"অপেক্ষায়",downloading:"ডাউনলোড হচ্ছে",done:"সম্পন্ন ✓",error:"সমস্যা",cancelled:"বাতিল",paused:"বিরতি ⏸"};
-async function refresh(){
-  try{
-    const d=await api("/api/jobs");
-    $("ver").textContent=(d.version||"")+(d.portable?" • Portable":"");
-    if(document.activeElement!==$("dir")) $("dir").value=d.dir||"";
-    const allJobs=d.jobs||[];
-    $("totalSpeed").textContent=fmtSpeed(allJobs.filter(j=>j.status==="downloading").reduce((a,j)=>a+parseSpeed(j.speed),0));
-    $("activeCount").textContent="চলমান: "+allJobs.filter(j=>j.status==="downloading"||j.status==="queued").length+"টি";
-    $("doneCount").textContent="সম্পন্ন: "+allJobs.filter(j=>j.status==="done").length+"টি";
-    const jobs=allJobs.filter(j=>curFilter==="all"||(curFilter==="active"&&(j.status==="downloading"||j.status==="queued"))||j.status===curFilter);
-    if(!jobs.length){$("jobs").innerHTML="<div class='empty'><span class='big'>⬇️</span>এই তালিকায় কিছু নেই।</div>";return;}
-    $("jobs").innerHTML=jobs.map(j=>`
+function jobCard(j){
+  return `
       <div class="job">
         <div class="top">
           <span class="ficon">${j.quality==="audio"?"🎵":"🎬"}</span>
@@ -251,7 +324,30 @@ async function refresh(){
           ${j.status==="paused"||j.status==="error"||j.status==="cancelled"?`<button class="resumeb" onclick="resumeJob(${j.id})">▶ আবার শুরু করো</button>`:""}
           ${j.status==="downloading"||j.status==="queued"||j.status==="paused"?`<button class="danger" onclick="cancelJob(${j.id})">বাতিল করো</button>`:""}
         </div>
-      </div>`).join("");
+      </div>`;
+}
+function renderJobs(){
+  const jobs=allJobs.filter(j=>curFilter==="all"||(curFilter==="active"&&(j.status==="downloading"||j.status==="queued"))||j.status===curFilter);
+  $("jobs").innerHTML=jobs.length?jobs.map(jobCard).join(""):"<div class='empty'><span class='big'>⬇️</span>এই তালিকায় কিছু নেই।<br>\"ডাউনলোড\" মেনু থেকে লিংক দিয়ে শুরু করুন।</div>";
+  const active=allJobs.filter(j=>j.status==="downloading"||j.status==="queued"||j.status==="paused");
+  $("miniJobs").innerHTML=active.length?active.map(jobCard).join(""):"<div class='empty'><span class='big'>⬇️</span>এখন কোনো ডাউনলোড চলছে না।</div>";
+}
+async function refresh(){
+  try{
+    const d=await api("/api/jobs");
+    $("ver").textContent=(d.version||"")+(d.portable?" • Portable":"");
+    $("aboutVer").textContent="v"+(d.version||"");
+    $("aboutPortable").textContent=d.portable?" (Portable)":"";
+    if(d.extDir) $("extDir").textContent=d.extDir;
+    if(d.extId) $("extId").textContent=d.extId;
+    if(document.activeElement!==$("dir")) $("dir").value=d.dir||"";
+    allJobs=d.jobs||[];
+    const activeN=allJobs.filter(j=>j.status==="downloading"||j.status==="queued").length;
+    $("totalSpeed").textContent=fmtSpeed(allJobs.filter(j=>j.status==="downloading").reduce((a,j)=>a+parseSpeed(j.speed),0));
+    $("activeCount").textContent="চলমান: "+activeN+"টি";
+    $("doneCount").textContent="সম্পন্ন: "+allJobs.filter(j=>j.status==="done").length+"টি";
+    const mc=$("menuCount"); mc.textContent=activeN; mc.classList.toggle("zero",activeN===0);
+    renderJobs();
   }catch(e){}
 }
 refresh(); setInterval(refresh,1000);
