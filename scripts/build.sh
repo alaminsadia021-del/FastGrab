@@ -62,10 +62,16 @@ if [ "${FG_PHASE:-full}" = "app" ]; then
   exit 0
 fi
 
+# --- Browser extension package (CRX for one-click enable) ---
+echo "Packing browser extension (CRX)..."
+CRX_KEY="${FG_CRX_KEY:-dist/crx_key.pem}"
+go run ./tools/packcrx extension dist/extension.crx dist/extension-id.txt "$CRX_KEY"
+
 # --- Payload + installer ---
 echo "Packaging installer..."
 rm -rf dist/payload && mkdir -p dist/payload
 cp dist/FastGrab.exe dist/yt-dlp.exe dist/ffmpeg.exe dist/payload/
+cp dist/extension.crx dist/extension-id.txt dist/payload/
 cp README.txt dist/payload/ 2>/dev/null || cp README.md dist/payload/README.txt
 cp -r extension dist/payload/extension
 (cd dist/payload && zip -qr ../../installer/payload.zip .)
@@ -77,7 +83,28 @@ cp -r extension dist/payload/extension
 echo "Packaging portable build..."
 rm -rf dist/portable && mkdir -p dist/portable/FastGrab
 cp dist/FastGrab.exe dist/yt-dlp.exe dist/ffmpeg.exe dist/portable/FastGrab/
+cp dist/extension.crx dist/extension-id.txt dist/portable/FastGrab/
 cp -r extension dist/portable/FastGrab/extension
+cat > dist/portable/FastGrab/Add-Extension.bat <<EOF
+@echo off
+chcp 65001 >nul
+setlocal
+set "DIR=%~dp0"
+set /p EXTID=<"%DIR%extension-id.txt"
+echo FastGrab ব্রাউজার এক্সটেনশন যোগ করা হচ্ছে...
+reg add "HKCU\Software\Google\Chrome\Extensions\%EXTID%" /v path /t REG_SZ /d "%DIR%extension.crx" /f >nul
+reg add "HKCU\Software\Google\Chrome\Extensions\%EXTID%" /v version /t REG_SZ /d "$VERSION_NUM" /f >nul
+reg add "HKCU\Software\Microsoft\Edge\Extensions\%EXTID%" /v path /t REG_SZ /d "%DIR%extension.crx" /f >nul
+reg add "HKCU\Software\Microsoft\Edge\Extensions\%EXTID%" /v version /t REG_SZ /d "$VERSION_NUM" /f >nul
+if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" chrome://extensions
+if exist "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" start "" "%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" edge://extensions
+echo.
+echo ব্রাউজার খুলেছে — 'Enable extension' / 'চালু করুন' চাপলেই যোগ হয়ে যাবে।
+echo (ব্রাউজার আগে থেকে চালু থাকলে একবার বন্ধ করে আবার খুলুন।)
+echo বার্তা না এলে: Extensions পেজে Developer mode চালু করে 'Load unpacked' দিয়ে
+echo এই ফোল্ডারটা বেছে নিন: %DIR%extension
+pause
+EOF
 cat > dist/portable/FastGrab/portable.txt <<'EOF'
 FastGrab portable mode is ON because this file sits beside FastGrab.exe.
 Downloads and logs stay inside this folder (Downloads subfolder).
@@ -89,15 +116,17 @@ FastGrab Portable — ইনস্টল ছাড়াই চালান
 1. এই ফোল্ডারটা যেকোনো জায়গায় রাখুন (পেনড্রাইভেও চলবে)।
 2. FastGrab.exe ডাবল-ক্লিক করে চালান। ইনস্টল লাগবে না।
 3. ডাউনলোড করা ফাইল এই ফোল্ডারের Downloads ফোল্ডারে যাবে।
-4. ব্রাউজার এক্সটেনশন: extension ফোল্ডারটা chrome://extensions থেকে
-   "Load unpacked" দিয়ে যোগ করুন।
+4. ব্রাউজার এক্সটেনশন: Add-Extension.bat ডাবল-ক্লিক করুন, তারপর ব্রাউজারে
+   'Enable extension' / 'চালু করুন' চাপুন। অথবা extension ফোল্ডারটা
+   chrome://extensions থেকে "Load unpacked" দিয়ে যোগ করুন।
 
 FastGrab Portable — run without installing
 ==========================================
 1. Keep this folder anywhere (a USB drive works too).
 2. Double-click FastGrab.exe. No installation needed.
 3. Downloads go to the Downloads subfolder here.
-4. Browser extension: load the extension folder via
+4. Browser extension: double-click Add-Extension.bat, then click
+   "Enable extension" in the browser. Or load the extension folder via
    chrome://extensions -> Load unpacked.
 EOF
 (cd dist/portable && zip -qr ../FastGrab-Portable.zip FastGrab)
