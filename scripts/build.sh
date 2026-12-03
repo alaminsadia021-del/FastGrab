@@ -35,7 +35,7 @@ python3 - <<PY
 import json
 for path, exe in [("versioninfo.json", "FastGrab.exe"), ("installer/versioninfo.json", "FastGrab-Setup.exe")]:
     d = json.load(open(path))
-    parts = "$VERSION_NUM".split(".")
+    parts = [p.split("-")[0].split("+")[0] or "0" for p in "$VERSION_NUM".split(".")]
     maj, minr, pat = (parts + ["0", "0", "0"])[:3]
     fv = {"Major": int(maj), "Minor": int(minr), "Patch": int(pat), "Build": 0}
     d["FixedFileInfo"]["FileVersion"] = fv
