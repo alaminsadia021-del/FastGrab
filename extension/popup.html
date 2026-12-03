@@ -3,21 +3,46 @@
 <head>
 <meta charset="utf-8">
 <style>
-  body{width:320px;margin:0;font-family:"Segoe UI",system-ui,"Noto Sans Bengali",sans-serif;background:#0f1420;color:#eef2f8;padding:16px}
-  h1{font-size:17px;margin:0 0 4px}
-  .sub{color:#9fb0c9;font-size:12px;margin-bottom:12px}
-  .title{font-weight:700;font-size:14px;word-break:break-word;background:#1a2233;border:1px solid #2e3c5c;border-radius:10px;padding:10px;margin-bottom:12px}
-  label{font-size:12px;color:#9fb0c9;display:block;margin-bottom:5px}
-  select{width:100%;padding:10px;border-radius:8px;border:1px solid #2e3c5c;background:#0d1322;color:#eef2f8;margin-bottom:12px}
-  button{width:100%;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;color:#06240f;background:linear-gradient(135deg,#22c55e,#4ade80)}
-  button.secondary{background:#222d44;color:#eef2f8;border:1px solid #2e3c5c;margin-top:8px;font-weight:600}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-400.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-600.woff2") format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-bengali-700.woff2") format("woff2");font-weight:700;font-display:swap}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-400.woff2") format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-600.woff2") format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"Hind Siliguri";src:url("fonts/hind-latin-700.woff2") format("woff2");font-weight:700;font-display:swap}
+  *{box-sizing:border-box}
+  body{width:360px;margin:0;font-family:"Hind Siliguri","Segoe UI",system-ui,sans-serif;background:#f4f7fb;color:#16233b;padding:16px}
+  .head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .head img{width:34px;height:34px;border-radius:9px}
+  h1{font-size:19px;margin:0;font-weight:700}
+  .sub{color:#5b6b85;font-size:12.5px;margin:0 0 12px 44px}
+  .title{font-weight:600;font-size:13.5px;line-height:1.45;word-break:break-word;background:#fff;border:1px solid #dbe4f0;border-radius:12px;padding:10px 12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(22,35,59,.05)}
+  label{font-size:12.5px;color:#5b6b85;display:block;margin-bottom:5px;font-weight:600}
+  select{width:100%;padding:10px;border-radius:10px;border:1px solid #cfdaea;background:#fff;color:#16233b;margin-bottom:12px;font-family:inherit;font-size:14px}
+  button{width:100%;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#16a34a,#22c55e);font-family:inherit;box-shadow:0 4px 12px rgba(22,163,74,.25)}
+  button:active{transform:translateY(1px)}
+  button.secondary{background:#fff;color:#16233b;border:1px solid #cfdaea;margin-top:8px;font-weight:600;box-shadow:none}
+  .streams{margin:12px 0 4px}
+  .streams h2{font-size:13px;margin:0 0 8px;color:#33465f}
+  .stream{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dbe4f0;border-radius:12px;padding:9px 11px;margin-bottom:8px;box-shadow:0 1px 3px rgba(22,35,59,.05)}
+  .stream .meta{flex:1;min-width:0}
+  .stream .kind{font-weight:700;font-size:13.5px}
+  .stream .file{font-size:11.5px;color:#7a8aa5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stream button{width:auto;padding:8px 14px;font-size:13px;border-radius:9px;flex:none}
+  .variant{display:flex;align-items:center;gap:8px;margin:6px 0 0 4px}
+  .variant span{flex:1;font-size:12.5px;color:#33465f}
+  .variant button{width:auto;padding:5px 11px;font-size:12px;border-radius:8px;background:#eef4ff;color:#1d4ed8;border:1px solid #c7dbff;box-shadow:none}
+  .empty{font-size:12.5px;color:#7a8aa5;background:#fff;border:1px dashed #cfdaea;border-radius:12px;padding:10px 12px;line-height:1.6}
   #status{font-size:13px;margin-top:12px;line-height:1.6}
-  .ok{color:#86efac}.bad{color:#fca5a5}
+  .ok{color:#15803d}.bad{color:#dc2626}.muted{color:#7a8aa5}
+  .appdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 </style>
 </head>
 <body>
-  <h1>⬇ FastGrab</h1>
-  <div class="sub">এই পেজের ভিডিও ডাউনলোড করুন</div>
+  <div class="head">
+    <img src="icons/icon128.png" alt="">
+    <h1>FastGrab</h1>
+  </div>
+  <p class="sub">এই পেজের ভিডিও ডাউনলোড করুন</p>
   <div class="title" id="tabTitle">লোড হচ্ছে...</div>
   <label for="quality">কোয়ালিটি / Quality</label>
   <select id="quality">
@@ -28,9 +53,14 @@
     <option value="360">360p (ছোট সাইজ)</option>
     <option value="audio">শুধু অডিও MP3</option>
   </select>
-  <button id="dl">⬇ ডাউনলোড করো</button>
+  <button id="dl">⬇ সেরা স্ট্রিম ডাউনলোড করো</button>
+  <div class="streams">
+    <h2 id="streamsHead">পাওয়া স্ট্রিমসমূহ</h2>
+    <div id="streams"><div class="empty">স্ট্রিম খোঁজা হচ্ছে...</div></div>
+  </div>
   <button class="secondary" id="openApp">FastGrab অ্যাপ খোলো</button>
   <div id="status"></div>
+  <script src="lib.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

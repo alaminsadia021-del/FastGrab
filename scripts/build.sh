@@ -72,5 +72,34 @@ cp -r extension dist/payload/extension
 (cd installer && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -X main.setupVersion=$VERSION_NUM" -o ../dist/FastGrab-Setup.exe .)
 
 (cd extension && zip -qr ../dist/FastGrab-Extension.zip .)
-ls -lh dist/FastGrab.exe dist/FastGrab-Setup.exe dist/FastGrab-Extension.zip
+
+# --- Portable package (no install: unzip and run) ---
+echo "Packaging portable build..."
+rm -rf dist/portable && mkdir -p dist/portable/FastGrab
+cp dist/FastGrab.exe dist/yt-dlp.exe dist/ffmpeg.exe dist/portable/FastGrab/
+cp -r extension dist/portable/FastGrab/extension
+cat > dist/portable/FastGrab/portable.txt <<'EOF'
+FastGrab portable mode is ON because this file sits beside FastGrab.exe.
+Downloads and logs stay inside this folder (Downloads subfolder).
+Delete this file if you want downloads to go to your user Downloads folder.
+EOF
+cat > dist/portable/FastGrab/README-PORTABLE.txt <<'EOF'
+FastGrab Portable — ইনস্টল ছাড়াই চালান
+======================================
+1. এই ফোল্ডারটা যেকোনো জায়গায় রাখুন (পেনড্রাইভেও চলবে)।
+2. FastGrab.exe ডাবল-ক্লিক করে চালান। ইনস্টল লাগবে না।
+3. ডাউনলোড করা ফাইল এই ফোল্ডারের Downloads ফোল্ডারে যাবে।
+4. ব্রাউজার এক্সটেনশন: extension ফোল্ডারটা chrome://extensions থেকে
+   "Load unpacked" দিয়ে যোগ করুন।
+
+FastGrab Portable — run without installing
+==========================================
+1. Keep this folder anywhere (a USB drive works too).
+2. Double-click FastGrab.exe. No installation needed.
+3. Downloads go to the Downloads subfolder here.
+4. Browser extension: load the extension folder via
+   chrome://extensions -> Load unpacked.
+EOF
+(cd dist/portable && zip -qr ../FastGrab-Portable.zip FastGrab)
+ls -lh dist/FastGrab.exe dist/FastGrab-Setup.exe dist/FastGrab-Extension.zip dist/FastGrab-Portable.zip
 echo "Build complete: FastGrab $VERSION"

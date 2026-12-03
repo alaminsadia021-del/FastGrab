@@ -221,7 +221,7 @@ const statusBn={queued:"অপেক্ষায়",downloading:"ডাউন�
 async function refresh(){
   try{
     const d=await api("/api/jobs");
-    $("ver").textContent=d.version||"";
+    $("ver").textContent=(d.version||"")+(d.portable?" • Portable":"");
     if(document.activeElement!==$("dir")) $("dir").value=d.dir||"";
     const allJobs=d.jobs||[];
     $("totalSpeed").textContent=fmtSpeed(allJobs.filter(j=>j.status==="downloading").reduce((a,j)=>a+parseSpeed(j.speed),0));

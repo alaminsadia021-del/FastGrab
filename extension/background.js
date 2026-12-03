@@ -1,5 +1,10 @@
-// FastGrab extension background worker: context-menu downloads.
+// FastGrab extension background worker.
+// Collects detected streams per tab, shows a badge count, and sends
+// downloads to the FastGrab desktop app on 127.0.0.1.
+importScripts("lib.js");
+
 const PORTS = [8765, 8766, 8767, 8768, 8769, 8770, 8771, 8772, 8773, 8774];
+const tabStreams = new Map(); // tabId -> Map(url -> stream)
 
 async function findFastGrab() {
   for (const p of PORTS) {
@@ -11,46 +16,75 @@ async function findFastGrab() {
   return null;
 }
 
-// Runs inside the page: finds the real media stream URL.
-// Many players expose only a blob: URL on the <video> element, which exists
-// solely in the browser and cannot be downloaded. The actual stream
-// (.m3u8/.mp4/...) appears in the page's resource list instead.
-function findMediaInPage() {
-  const ok = u => !!u && /^https?:/i.test(u);
-  const vids = Array.from(document.querySelectorAll("video, audio"));
-  for (const v of vids) {
-    if (ok(v.currentSrc)) return v.currentSrc;
-    if (ok(v.src)) return v.src;
-  }
-  let media = [];
-  try {
-    media = performance.getEntriesByType("resource").map(r => r.name)
-      .filter(u => ok(u) && /\.(m3u8|mpd|mp4|webm|m4a|mp3|mov)(\?|#|$)/i.test(u));
-  } catch (e) { /* ignore */ }
-  const m3u8 = media.filter(u => /\.m3u8(\?|#|$)/i.test(u));
-  if (m3u8.length) return m3u8[m3u8.length - 1];
-  if (media.length) return media[media.length - 1];
-  for (const v of vids) {
-    const s = v.querySelector("source");
-    if (s && ok(s.src)) return s.src;
-  }
-  return null;
+function streamsFor(tabId) {
+  const m = tabStreams.get(tabId);
+  return m ? FGLib.dedupeSort(Array.from(m.values())) : [];
 }
 
-async function detectMedia(tabId) {
-  if (!tabId) return null;
+function updateBadge(tabId) {
+  const n = streamsFor(tabId).length;
+  chrome.action.setBadgeText({ tabId, text: n ? String(Math.min(n, 99)) : "" }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ tabId, color: "#16a34a" }).catch(() => {});
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg && msg.kind === "fg-streams" && sender.tab && sender.tab.id != null) {
+    const tabId = sender.tab.id;
+    if (!tabStreams.has(tabId)) tabStreams.set(tabId, new Map());
+    const m = tabStreams.get(tabId);
+    for (const s of msg.streams || []) {
+      if (s && s.url) m.set(s.url, Object.assign({}, s, { fromFrame: !msg.isTop }));
+    }
+    updateBadge(tabId);
+  }
+  if (msg && msg.kind === "fg-popup-streams") {
+    collectStreams(msg.tabId).then((streams) => sendResponse({ streams }));
+    return true; // async response
+  }
+  if (msg && msg.kind === "fg-send-download") {
+    sendDownload(msg.url, msg.pageUrl, msg.title, msg.quality)
+      .then((ok) => sendResponse({ ok }))
+      .catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (msg && msg.kind === "fg-app-port") {
+    findFastGrab().then((port) => sendResponse({ port }));
+    return true;
+  }
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => tabStreams.delete(tabId));
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status === "loading" && info.url) {
+    tabStreams.delete(tabId);
+    updateBadge(tabId);
+  }
+});
+
+// Ask every frame's detector for a fresh scan (popup + context menu use).
+async function collectStreams(tabId) {
+  const known = streamsFor(tabId);
   try {
-    // allFrames: many course sites play video inside an iframe player.
-    const results = await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, func: findMediaInPage });
-    const urls = (results || []).map(r => r && r.result).filter(Boolean);
-    const m3u8 = urls.find(u => /\.m3u8(\?|#|$)/i.test(u));
-    return m3u8 || urls[0] || null;
+    const frames = await chrome.webNavigation.getAllFrames({ tabId });
+    const results = await Promise.all((frames || [{ frameId: 0 }]).map(async (f) => {
+      try {
+        return await chrome.tabs.sendMessage(tabId, { kind: "fg-get-streams" }, { frameId: f.frameId });
+      } catch (e) { return null; }
+    }));
+    const all = [...known];
+    for (const r of results) {
+      if (r && r.streams) all.push(...r.streams);
+    }
+    const sorted = FGLib.dedupeSort(all);
+    tabStreams.set(tabId, new Map(sorted.map((s) => [s.url, s])));
+    updateBadge(tabId);
+    return sorted;
   } catch (e) {
-    return null; // e.g. chrome:// pages
+    return known;
   }
 }
 
-async function sendDownload(url, pageUrl, title) {
+async function sendDownload(url, pageUrl, title, quality) {
   const port = await findFastGrab();
   if (!port) {
     chrome.notifications.create({
@@ -64,7 +98,7 @@ async function sendDownload(url, pageUrl, title) {
   const r = await fetch(`http://127.0.0.1:${port}/api/download`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, pageUrl: pageUrl || "", quality: stored.quality, playlist: false, title: title || "" })
+    body: JSON.stringify({ url, pageUrl: pageUrl || "", quality: quality || stored.quality, playlist: false, title: title || "" })
   });
   const d = await r.json();
   chrome.notifications.create({
@@ -77,18 +111,40 @@ async function sendDownload(url, pageUrl, title) {
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: "fastgrab-download",
-    title: "FastGrab দিয়ে ডাউনলোড করো",
+    id: "fastgrab-best",
+    title: "FastGrab দিয়ে ডাউনলোড করো (সেরা কোয়ালিটি)",
     contexts: ["page", "video", "audio", "link", "selection"]
+  });
+  chrome.contextMenus.create({
+    id: "fastgrab-audio",
+    title: "FastGrab দিয়ে MP3 অডিও নামাও",
+    contexts: ["page", "video", "audio", "link"]
+  });
+  chrome.contextMenus.create({
+    id: "fastgrab-page",
+    title: "FastGrab দিয়ে এই পেজের লিংক পাঠাও",
+    contexts: ["page"]
   });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const pageUrl = (tab && tab.url) || info.pageUrl || "";
+  const title = (tab && tab.title) || "";
+  if (info.menuItemId === "fastgrab-page") {
+    if (pageUrl) await sendDownload(pageUrl, pageUrl, title);
+    return;
+  }
+  const quality = info.menuItemId === "fastgrab-audio" ? "audio" : undefined;
   let url = "";
-  if (info.linkUrl && /^https?:/i.test(info.linkUrl)) url = info.linkUrl;
-  if (!url && info.srcUrl && /^https?:/i.test(info.srcUrl)) url = info.srcUrl;
-  if (!url) url = await detectMedia(tab && tab.id); // blob: srcUrl lands here
+  if (info.linkUrl && FGLib.isHttp(info.linkUrl)) url = info.linkUrl;
+  if (!url && info.srcUrl && FGLib.isHttp(info.srcUrl)) url = info.srcUrl;
+  if (!url && tab && tab.id != null) {
+    const streams = await collectStreams(tab.id);
+    const pick = quality === "audio"
+      ? (streams.find((s) => s.type === "audio") || streams[0])
+      : streams[0];
+    if (pick) url = pick.url;
+  }
   if (!url) url = pageUrl;
-  if (url) await sendDownload(url, pageUrl, tab && tab.title);
+  if (url) await sendDownload(url, pageUrl, title, quality);
 });

@@ -26,4 +26,5 @@ jobs:
           path: |
             dist/FastGrab.exe
             dist/FastGrab-Setup.exe
+            dist/FastGrab-Portable.zip
             dist/FastGrab-Extension.zip

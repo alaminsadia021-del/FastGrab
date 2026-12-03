@@ -38,7 +38,7 @@ var (
 	exeDir    string
 	ytdlpPath string
 	ffmpegDir string
-	version   = "2.1.0"
+	version   = "2.2.0"
 )
 
 type Job struct {
@@ -125,12 +125,13 @@ func main() {
 		exeDir, _ = os.Getwd()
 	}
 	setupLogging()
+	portableMode = detectPortable()
 	ytdlpPath = findTool("yt-dlp")
 	ffmpegDir = exeDir
 	if p := findTool("ffmpeg"); p != "" {
 		ffmpegDir = filepath.Dir(p)
 	}
-	log.Printf("FastGrab %s starting. exeDir=%s yt-dlp=%s ffmpegDir=%s", version, exeDir, ytdlpPath, ffmpegDir)
+	log.Printf("FastGrab %s starting. exeDir=%s yt-dlp=%s ffmpegDir=%s portable=%v", version, exeDir, ytdlpPath, ffmpegDir, portableMode)
 
 	s := &Server{jobs: map[int]*Job{}, queue: make(chan *Job, 100), nextID: 1}
 	s.downloadDir = *dirFlag
@@ -215,11 +216,27 @@ func listenFree(start int) (net.Listener, error) {
 }
 
 func defaultDownloadDir() string {
+	if portableMode {
+		return filepath.Join(exeDir, "Downloads")
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return filepath.Join(exeDir, "Downloads")
 	}
 	return filepath.Join(home, "Downloads", "FastGrab")
+}
+
+// Portable mode: a portable.txt file beside the executable (or FG_PORTABLE=1)
+// keeps downloads and logs inside the app folder, so FastGrab can run from a
+// USB drive or any folder without installing.
+var portableMode bool
+
+func detectPortable() bool {
+	if os.Getenv("FG_PORTABLE") == "1" {
+		return true
+	}
+	_, err := os.Stat(filepath.Join(exeDir, "portable.txt"))
+	return err == nil
 }
 
 func findTool(name string) string {
@@ -393,7 +410,7 @@ func (s *Server) handleJobs(w http.ResponseWriter, r *http.Request) {
 	for i := len(s.order) - 1; i >= 0; i-- {
 		jobs = append(jobs, s.jobs[s.order[i]])
 	}
-	writeJSON(w, map[string]any{"ok": true, "jobs": jobs, "dir": s.downloadDir, "version": version})
+	writeJSON(w, map[string]any{"ok": true, "jobs": jobs, "dir": s.downloadDir, "version": version, "portable": portableMode})
 }
 
 func (s *Server) handleCancel(w http.ResponseWriter, r *http.Request) {
