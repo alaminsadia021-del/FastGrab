@@ -1,0 +1,36 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "FastGrab দিয়ে ডাউনলোড করো"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "description": "এক ক্লিকে ভিডিও FastGrab ডেস্কটপ অ্যাপ দিয়ে ডাউনলোড করুন। Download videos with the FastGrab desktop app in one click.",
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "FastGrab — ভিডিও ডাউনলোডার",
+  "permissions": [
+    "contextMenus",
+    "activeTab",
+    "tabs",
+    "notifications",
+    "storage",
+    "scripting"
+  ],
+  "version": "2.1.0"
+}

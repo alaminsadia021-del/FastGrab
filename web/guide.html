@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastGrab ব্রাউজার এক্সটেনশন যোগ করুন</title>
+<style>
+@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/hind-bengali-400.woff2') format('woff2');unicode-range:U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;}
+@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:400;font-display:swap;src:url('/fonts/hind-latin-400.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:600;font-display:swap;src:url('/fonts/hind-bengali-600.woff2') format('woff2');unicode-range:U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;}
+@font-face{font-family:'Hind Siliguri';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/hind-bengali-700.woff2') format('woff2');unicode-range:U+0951-0952, U+0964-0965, U+0980-09FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7, U+200C-200D, U+20B9, U+25CC, U+A8F1, U+11DF0-11DF1;}
+  body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali','Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#eaf3ff,#f2f6fb 240px);color:#16233a}
+  .wrap{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:25px} h2{font-size:19px;margin-top:6px;color:#0284c7}
+  .card{background:#ffffff;border:1px solid #e2eaf4;border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:0 10px 30px rgba(22,35,58,.08)}
+  ol{line-height:2.1;font-size:16px}
+  code{background:#eef4fb;border:1px solid #e2eaf4;border-radius:6px;padding:2px 8px;font-size:15px}
+  button{border:0;border-radius:12px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(135deg,#22c55e,#16a34a);font-family:inherit}
+  .muted{color:#68788f;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧩 FastGrab ব্রাউজার এক্সটেনশন যোগ করুন</h1>
+  <p class="muted">এক্সটেনশন যোগ করলে ব্রাউজারে ভিডিও দেখার সময় এক ক্লিকেই FastGrab দিয়ে ডাউনলোড করতে পারবেন — ঠিক Free Download Manager-এর মতো। ভিডিওতে রাইট-ক্লিক করে "FastGrab দিয়ে ডাউনলোড করো" বেছে নিলেই ডাউনলোড শুরু হবে।</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">ধাপ ১: এক্সটেনশনের ফোল্ডার খুলুন</h2>
+    <p class="muted">নিচের বোতামে ক্লিক করলে এক্সটেনশনের ফোল্ডার খুলবে। ফোল্ডারটার অবস্থান মনে রাখুন (সাধারণত <code>%LOCALAPPDATA%\FastGrab\extension</code>)।</p>
+    <button id="openExt">📂 এক্সটেনশন ফোল্ডার খোলো</button>
+    <p class="muted" id="extPath"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">ধাপ ২: Chrome / Edge-এ যোগ করুন</h2>
+    <ol>
+      <li>ব্রাউজারের অ্যাড্রেস বারে লিখুন <code>chrome://extensions</code> (Edge হলে <code>edge://extensions</code>) এবং Enter চাপুন।</li>
+      <li>ডানদিকে উপরে <b>Developer mode</b> চালু করুন।</li>
+      <li><b>Load unpacked</b> বোতামে ক্লিক করুন।</li>
+      <li>ধাপ ১-এর <b>extension</b> ফোল্ডারটা বেছে নিন।</li>
+      <li>হয়ে গেছে! টুলবারে FastGrab আইকন দেখতে পাবেন।</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">ধাপ ৩: ব্যবহার করুন</h2>
+    <ol>
+      <li>যেকোনো ভিডিও পেজে যান (YouTube, Facebook ইত্যাদি)।</li>
+      <li>টুলবারের <b>FastGrab আইকনে</b> ক্লিক করে <b>ডাউনলোড করো</b> চাপুন — অথবা ভিডিও/লিংকে <b>রাইট-ক্লিক → FastGrab দিয়ে ডাউনলোড করো</b> বেছে নিন।</li>
+      <li>ডাউনলোড FastGrab অ্যাপে শুরু হয়ে যাবে। FastGrab অ্যাপ চালু থাকতে হবে।</li>
+    </ol>
+    <p class="muted">নোট: এক্সটেনশন কাজ করতে FastGrab ডেস্কটপ অ্যাপ চালু থাকা লাগবে। অ্যাপ বন্ধ থাকলে ডেস্কটপের FastGrab আইকন থেকে চালু করুন।</p>
+  </div>
+</div>
+<script>
+document.getElementById("openExt").onclick=async()=>{
+  const r=await fetch("/api/openext",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+  const d=await r.json();
+  document.getElementById("extPath").textContent="ফোল্ডার: "+(d.dir||"");
+};
+</script>
+</body>
+</html>

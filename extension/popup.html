@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<style>
+  body{width:320px;margin:0;font-family:"Segoe UI",system-ui,"Noto Sans Bengali",sans-serif;background:#0f1420;color:#eef2f8;padding:16px}
+  h1{font-size:17px;margin:0 0 4px}
+  .sub{color:#9fb0c9;font-size:12px;margin-bottom:12px}
+  .title{font-weight:700;font-size:14px;word-break:break-word;background:#1a2233;border:1px solid #2e3c5c;border-radius:10px;padding:10px;margin-bottom:12px}
+  label{font-size:12px;color:#9fb0c9;display:block;margin-bottom:5px}
+  select{width:100%;padding:10px;border-radius:8px;border:1px solid #2e3c5c;background:#0d1322;color:#eef2f8;margin-bottom:12px}
+  button{width:100%;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;color:#06240f;background:linear-gradient(135deg,#22c55e,#4ade80)}
+  button.secondary{background:#222d44;color:#eef2f8;border:1px solid #2e3c5c;margin-top:8px;font-weight:600}
+  #status{font-size:13px;margin-top:12px;line-height:1.6}
+  .ok{color:#86efac}.bad{color:#fca5a5}
+</style>
+</head>
+<body>
+  <h1>⬇ FastGrab</h1>
+  <div class="sub">এই পেজের ভিডিও ডাউনলোড করুন</div>
+  <div class="title" id="tabTitle">লোড হচ্ছে...</div>
+  <label for="quality">কোয়ালিটি / Quality</label>
+  <select id="quality">
+    <option value="best">সেরা কোয়ালিটি (Best)</option>
+    <option value="1080">1080p Full HD</option>
+    <option value="720">720p HD</option>
+    <option value="480">480p</option>
+    <option value="360">360p (ছোট সাইজ)</option>
+    <option value="audio">শুধু অডিও MP3</option>
+  </select>
+  <button id="dl">⬇ ডাউনলোড করো</button>
+  <button class="secondary" id="openApp">FastGrab অ্যাপ খোলো</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
