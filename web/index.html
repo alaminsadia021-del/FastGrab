@@ -42,6 +42,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
 .card + .card{margin-top:12px}
 .scrollarea{flex:1;min-height:0;overflow-y:auto;padding-right:2px}
+.modebar{display:flex;gap:8px;margin-bottom:14px}
+.mode{flex:1;text-align:center;padding:11px 10px;border-radius:12px;background:#eef4fb;border:1.5px solid var(--line);color:var(--muted);cursor:pointer;font-size:15.5px;font-weight:700;transition:all .15s}
+.mode:hover{border-color:var(--sky);color:var(--ink)}
+.mode.active{background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(56,189,248,.3)}
 .step{display:flex;gap:11px;align-items:flex-start;margin-bottom:12px}
 .step:last-child{margin-bottom:0}
 .num{width:27px;height:27px;flex:0 0 auto;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--green2));color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;margin-top:2px}
@@ -130,17 +134,21 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
     <!-- Download -->
     <section class="panel active" id="panel-download">
       <div class="card">
+        <div class="modebar" id="modebar">
+          <span class="mode active" data-mode="video">🎬 ভিডিও / অডিও</span>
+          <span class="mode" data-mode="file">📁 যেকোনো ফাইল</span>
+        </div>
         <div class="step">
           <span class="num">১</span>
           <div class="stepbody">
-            <label for="url">ভিডিওর লিংক দিন</label>
+            <label for="url" id="urlLabel">ভিডিওর লিংক দিন</label>
             <input type="text" id="url" placeholder="এখানে ভিডিওর লিংক পেস্ট করুন…">
           </div>
         </div>
         <div class="step">
           <span class="num">২</span>
           <div class="stepbody">
-            <div class="row">
+            <div class="row" id="videoOpts">
               <div>
                 <label for="quality">কোয়ালিটি বেছে নিন</label>
                 <select id="quality">
@@ -161,6 +169,16 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
                 <button class="secondary" id="infoBtn">ভিডিওর তথ্য দেখো</button>
               </div>
             </div>
+            <div class="row" id="fileOpts" style="display:none">
+              <div>
+                <label for="fileName">ফাইলের নাম (ঐচ্ছিক)</label>
+                <input type="text" id="fileName" placeholder="খালি রাখলে লিংকের নামই হবে">
+              </div>
+              <div style="flex:0 0 auto">
+                <label>&nbsp;</label>
+                <button class="secondary" id="fileInfoBtn">ফাইলের তথ্য দেখো</button>
+              </div>
+            </div>
           </div>
         </div>
         <div class="step">
@@ -173,7 +191,7 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
           <img id="thumb" alt="">
           <div><div class="t" id="ititle"></div><div class="m" id="imeta"></div></div>
         </div>
-        <div class="hint" style="margin-top:12px">একসাথে ৩টি ডাউনলোড চলতে পারে, প্রতিটিতে ৮টি প্যারালাল অংশে নামে বলে গতি বেশি পাবেন। শুধু নিজের অধিকার আছে এমন কনটেন্ট ডাউনলোড করুন এবং সাইটের নিয়ম মেনে চলুন।</div>
+        <div class="hint" id="modeHint" style="margin-top:12px">একসাথে ৩টি ডাউনলোড চলতে পারে, প্রতিটিতে ৮টি প্যারালাল অংশে নামে বলে গতি বেশি পাবেন। শুধু নিজের অধিকার আছে এমন কনটেন্ট ডাউনলোড করুন এবং সাইটের নিয়ম মেনে চলুন।</div>
       </div>
       <div class="minihead">
         <p class="sectitle">চলমান ডাউনলোড</p>
@@ -251,7 +269,21 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
 
 <script>
 const $=id=>document.getElementById(id);
-let lastTitle="", curFilter="all", allJobs=[];
+let lastTitle="", curFilter="all", allJobs=[], mode="video";
+function setMode(m){
+  mode=m;
+  document.querySelectorAll(".mode").forEach(x=>x.classList.toggle("active",x.dataset.mode===m));
+  $("videoOpts").style.display=m==="video"?"flex":"none";
+  $("fileOpts").style.display=m==="file"?"flex":"none";
+  $("urlLabel").textContent=m==="video"?"ভিডিওর লিংক দিন":"ফাইলের লিংক দিন";
+  $("url").placeholder=m==="video"?"এখানে ভিডিওর লিংক পেস্ট করুন…":"এখানে ফাইলের লিংক পেস্ট করুন (zip, pdf, exe, যেকোনো ফাইল)…";
+  $("dlBtn").innerHTML=m==="video"?"⬇ &nbsp;ডাউনলোড শুরু করো":"⬇ &nbsp;ফাইল ডাউনলোড শুরু করো";
+  $("modeHint").textContent=m==="video"
+    ?"একসাথে ৩টি ডাউনলোড চলতে পারে, প্রতিটিতে ৮টি প্যারালাল অংশে নামে বলে গতি বেশি পাবেন। শুধু নিজের অধিকার আছে এমন কনটেন্ট ডাউনলোড করুন এবং সাইটের নিয়ম মেনে চলুন।"
+    :"যেকোনো ফাইলের সরাসরি লিংক দিন — FastGrab ৮টি প্যারালাল অংশে দ্রুত নামাবে, বিরতি দিয়ে আবার শুরুও করা যাবে। একসাথে ৩টি ডাউনলোড চলতে পারে।";
+  $("info").style.display="none";
+}
+document.querySelectorAll(".mode").forEach(x=>x.onclick=()=>setMode(x.dataset.mode));
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200);}
 async function api(path,body){
   const r=await fetch(path,{method:body?"POST":"GET",headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
@@ -271,16 +303,31 @@ $("infoBtn").onclick=async()=>{
   if(!d.ok){toast("তথ্য পাওয়া যায়নি। লিংকটা ঠিক আছে কিনা দেখুন।");return;}
   lastTitle=d.title||"";
   $("info").style.display="flex";
+  $("thumb").style.display="";
   $("thumb").src=d.thumbnail||"";
   $("ititle").textContent=d.title||"";
   $("imeta").innerHTML="চ্যানেল: "+(d.uploader||"-")+"<br>সময়: "+(d.duration||"-")+"<br>সাইট: "+(d.extractor||"-")+"<br>কোয়ালিটি: "+((d.heights||[]).map(h=>h+"p").join(", ")||"-");
 };
+$("fileInfoBtn").onclick=async()=>{
+  const url=$("url").value.trim(); if(!url){toast("আগে ফাইলের লিংক দিন");$("url").focus();return;} if(blobCheck(url))return;
+  $("fileInfoBtn").textContent="দেখছি…";
+  const d=await api("/api/fileinfo",{url});
+  $("fileInfoBtn").textContent="ফাইলের তথ্য দেখো";
+  if(!d.ok){toast(d.error||"ফাইলের তথ্য পাওয়া যায়নি। লিংকটা ঠিক আছে কিনা দেখুন।");return;}
+  $("info").style.display="flex";
+  $("thumb").style.display="none";
+  $("ititle").textContent=d.filename||"";
+  $("imeta").innerHTML="সাইজ: "+(d.sizeText||"-")+"<br>ধরন: "+(d.contentType||"-")+"<br>বিরতি/আবার শুরু: "+(d.resumable?"হ্যাঁ ✓ (দ্রুত প্যারালাল ডাউনলোড হবে)":"সার্ভার সমর্থন করে না (একটানা নামবে)");
+};
 $("dlBtn").onclick=async()=>{
-  const url=$("url").value.trim(); if(!url){toast("আগে ভিডিওর লিংক দিন");$("url").focus();return;} if(blobCheck(url))return;
-  const d=await api("/api/download",{url,quality:$("quality").value,playlist:$("playlist").checked,title:lastTitle});
+  const url=$("url").value.trim(); if(!url){toast(mode==="file"?"আগে ফাইলের লিংক দিন":"আগে ভিডিওর লিংক দিন");$("url").focus();return;} if(blobCheck(url))return;
+  const body=mode==="file"
+    ?{url,kind:"file",fileName:$("fileName").value.trim()}
+    :{url,quality:$("quality").value,playlist:$("playlist").checked,title:lastTitle};
+  const d=await api("/api/download",body);
   if(!d.ok){toast(d.error||"সমস্যা হয়েছে");return;}
   toast("ডাউনলোড শুরু হয়েছে ✓");
-  $("url").value=""; lastTitle=""; $("info").style.display="none";
+  $("url").value=""; $("fileName").value=""; lastTitle=""; $("info").style.display="none";
   showPanel("jobs");
   refresh();
 };
@@ -302,12 +349,13 @@ function fmtSpeed(b){if(b>=1e9)return (b/1e9).toFixed(2)+" GB/s";if(b>=1e6)retur
 function esc(s){return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 const statusBn={queued:"অপেক্ষায়",downloading:"ডাউনলোড হচ্ছে",done:"সম্পন্ন ✓",error:"সমস্যা",cancelled:"বাতিল",paused:"বিরতি ⏸"};
 function jobCard(j){
+  const isFile=j.kind==="file";
   return `
       <div class="job">
         <div class="top">
-          <span class="ficon">${j.quality==="audio"?"🎵":"🎬"}</span>
+          <span class="ficon">${isFile?"📁":(j.quality==="audio"?"🎵":"🎬")}</span>
           <div style="min-width:0"><div class="title">${esc(j.title||j.url)}</div>
-          <div class="meta">${esc(j.url)}<br>কোয়ালিটি: ${{best:"সেরা",audio:"MP3 অডিও"}[j.quality]||esc(j.quality)+"p"} • যোগ হয়েছে: ${esc(j.addedAt)}</div></div>
+          <div class="meta">${esc(j.url)}<br>${isFile?"ফাইল ডাউনলোড":("কোয়ালিটি: "+({best:"সেরা",audio:"MP3 অডিও"}[j.quality]||esc(j.quality)+"p"))} • যোগ হয়েছে: ${esc(j.addedAt)}</div></div>
           <span class="badge b-${j.status}">${statusBn[j.status]||j.status}</span>
         </div>
         <div class="bar"><i style="width:${Math.min(100,j.percent||0)}%"></i></div>

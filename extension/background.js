@@ -151,7 +151,7 @@ async function collectStreams(tabId) {
   }
 }
 
-async function sendDownload(url, pageUrl, title, quality) {
+async function sendDownload(url, pageUrl, title, quality, kind) {
   const port = await ensureApp();
   if (!port) {
     chrome.notifications.create({
@@ -165,7 +165,7 @@ async function sendDownload(url, pageUrl, title, quality) {
   const r = await fetch(`http://127.0.0.1:${port}/api/download`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url, pageUrl: pageUrl || "", quality: quality || stored.quality, playlist: false, title: title || "" })
+    body: JSON.stringify({ url, pageUrl: pageUrl || "", quality: quality || stored.quality, playlist: false, title: title || "", kind: kind || "video" })
   });
   const d = await r.json();
   chrome.notifications.create({
@@ -192,6 +192,11 @@ chrome.runtime.onInstalled.addListener(() => {
     title: "FastGrab দিয়ে এই পেজের লিংক পাঠাও",
     contexts: ["page"]
   });
+  chrome.contextMenus.create({
+    id: "fastgrab-file",
+    title: "FastGrab দিয়ে ফাইল ডাউনলোড করো",
+    contexts: ["link", "page"]
+  });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -199,6 +204,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const title = (tab && tab.title) || "";
   if (info.menuItemId === "fastgrab-page") {
     if (pageUrl) await sendDownload(pageUrl, pageUrl, title);
+    return;
+  }
+  if (info.menuItemId === "fastgrab-file") {
+    const fileUrl = (info.linkUrl && FGLib.isHttp(info.linkUrl)) ? info.linkUrl : pageUrl;
+    if (fileUrl) await sendDownload(fileUrl, pageUrl, title, undefined, "file");
     return;
   }
   const quality = info.menuItemId === "fastgrab-audio" ? "audio" : undefined;

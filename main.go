@@ -48,6 +48,8 @@ type Job struct {
 	Title    string   `json:"title"`
 	Quality  string   `json:"quality"`
 	Playlist bool     `json:"playlist"`
+	Kind     string   `json:"kind"` // "video" (yt-dlp) or "file" (direct download)
+	FileName string   `json:"fileName"`
 	Status   string   `json:"status"` // queued, downloading, done, error, cancelled
 	Percent  float64  `json:"percent"`
 	Speed    string   `json:"speed"`
@@ -59,8 +61,9 @@ type Job struct {
 	AddedAt  string   `json:"addedAt"`
 
 	cancel   context.CancelFunc
-	PauseReq bool `json:"-"`
-	Retried  bool `json:"-"`
+	PauseReq bool       `json:"-"`
+	Retried  bool       `json:"-"`
+	fstate   *fileState `json:"-"`
 }
 
 const blobMsg = "এটা blob লিংক — ব্রাউজারের ভেতরের অস্থায়ী লিংক, এটা দিয়ে সরাসরি ডাউনলোড হয় না। ভিডিওর পেজের লিংক (ব্রাউজারের address bar-এর লিংক) কপি করে দিন, অথবা FastGrab এক্সটেনশন থেকে পাঠান — এক্সটেনশন আসল ভিডিও স্ট্রিম খুঁজে নেবে।"
@@ -172,6 +175,7 @@ func main() {
 	})
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/info", s.handleInfo)
+	mux.HandleFunc("/api/fileinfo", s.handleFileInfo)
 	mux.HandleFunc("/api/download", s.handleDownload)
 	mux.HandleFunc("/api/jobs", s.handleJobs)
 	mux.HandleFunc("/api/cancel", s.handleCancel)
@@ -380,6 +384,8 @@ type dlReq struct {
 	Quality  string `json:"quality"`
 	Playlist bool   `json:"playlist"`
 	Title    string `json:"title"`
+	Kind     string `json:"kind"`
+	FileName string `json:"fileName"`
 }
 
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
@@ -405,9 +411,14 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	if req.Quality == "" {
 		req.Quality = "best"
 	}
+	kind := "video"
+	if req.Kind == "file" {
+		kind = "file"
+	}
 	s.mu.Lock()
 	job := &Job{ID: s.nextID, URL: url, PageURL: pageURL, Title: req.Title, Quality: req.Quality,
-		Playlist: req.Playlist, Status: "queued", AddedAt: time.Now().Format("15:04:05")}
+		Playlist: req.Playlist, Kind: kind, FileName: strings.TrimSpace(req.FileName),
+		Status: "queued", AddedAt: time.Now().Format("15:04:05")}
 	s.nextID++
 	s.jobs[job.ID] = job
 	s.order = append(s.order, job.ID)
@@ -599,7 +610,11 @@ func (s *Server) handleShow(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) worker() {
 	for job := range s.queue {
-		s.runJob(job)
+		if job.Kind == "file" {
+			s.runFileJob(job)
+		} else {
+			s.runJob(job)
+		}
 	}
 }
 
@@ -678,6 +693,17 @@ func (s *Server) runJob(job *Job) {
 				attempt{url: src, extra: []string{"--cookies-from-browser", "chrome"}, label: "cookies-chrome"},
 				attempt{url: src, extra: []string{"--cookies-from-browser", "edge"}, label: "cookies-edge"})
 		}
+	}
+	// Last resort: if the link points at a plain file (zip, pdf, ...),
+	// download it directly with the file engine.
+	if looksLikeFile(origURL) {
+		log.Printf("job %d: falling back to file download for %s", job.ID, origURL)
+		s.mu.Lock()
+		job.Kind = "file"
+		job.URL = origURL
+		s.mu.Unlock()
+		s.runFileJob(job)
+		return
 	}
 	s.mu.Lock()
 	msg := job.Error

@@ -50,7 +50,7 @@ goversioninfo -o rsrc_windows_amd64.syso versioninfo.json
 # --- App ---
 if [ "${FG_PHASE:-full}" != "installer" ]; then
   echo "Building FastGrab.exe..."
-  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -H windowsgui -X main.version=$VERSION_NUM" -o dist/FastGrab.exe .
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$VERSION_NUM" -o dist/FastGrab.exe .
   go vet ./... || true
   go test ./... || true
 else
@@ -75,7 +75,7 @@ cp dist/extension.crx dist/extension-id.txt dist/payload/
 cp README.txt dist/payload/ 2>/dev/null || cp README.md dist/payload/README.txt
 cp -r extension dist/payload/extension
 (cd dist/payload && zip -qr ../../installer/payload.zip .)
-(cd installer && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w -H windowsgui -X main.setupVersion=$VERSION_NUM" -o ../dist/FastGrab-Setup.exe .)
+(cd installer && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui -X main.setupVersion=$VERSION_NUM" -o ../dist/FastGrab-Setup.exe .)
 
 (cd extension && zip -qr ../dist/FastGrab-Extension.zip .)
 
