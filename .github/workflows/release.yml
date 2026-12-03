@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.1.0)"
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      # 1) Build the app (unsigned) on a GitHub-hosted runner.
+      - name: Build FastGrab.exe
+        run: FG_PHASE=app bash scripts/build.sh "$RELEASE_TAG"
+
+      # 2) Sign FastGrab.exe via SignPath (skipped until SignPath is set up).
+      - name: Upload unsigned FastGrab.exe
+        id: upload-exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: fastgrab-exe-unsigned
+          path: dist/FastGrab.exe
+      - name: Sign FastGrab.exe with SignPath
+        if: ${{ env.SIGNPATH_API_TOKEN != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: fastgrab
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: fastgrab-exe
+          github-artifact-id: ${{ steps.upload-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed-exe
+      - name: Use signed FastGrab.exe
+        if: ${{ env.SIGNPATH_API_TOKEN != '' }}
+        run: cp dist/signed-exe/FastGrab.exe dist/FastGrab.exe
+
+      # 3) Build the installer around the (signed) exe, then sign the installer.
+      - name: Build installer
+        run: FG_PHASE=installer bash scripts/build.sh "$RELEASE_TAG"
+      - name: Upload unsigned FastGrab-Setup.exe
+        id: upload-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: fastgrab-setup-unsigned
+          path: dist/FastGrab-Setup.exe
+      - name: Sign FastGrab-Setup.exe with SignPath
+        if: ${{ env.SIGNPATH_API_TOKEN != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: fastgrab
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: fastgrab-setup
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist/signed-setup
+      - name: Use signed FastGrab-Setup.exe
+        if: ${{ env.SIGNPATH_API_TOKEN != '' }}
+        run: cp dist/signed-setup/FastGrab-Setup.exe dist/FastGrab-Setup.exe
+
+      # 4) Publish the GitHub Release.
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: FastGrab ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: |
+            dist/FastGrab-Setup.exe
+            dist/FastGrab-Extension.zip
