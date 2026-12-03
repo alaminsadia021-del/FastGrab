@@ -40,7 +40,7 @@ your own computer (`127.0.0.1`).
 Requirements: Go 1.23+.
 
 ```bash
-bash scripts/build.sh v2.1.0
+bash scripts/build.sh v1.0.0
 # produces dist/FastGrab-Setup.exe and dist/FastGrab-Extension.zip
 ```
 

@@ -68,6 +68,6 @@ Repository → Settings → Secrets and variables → Actions:
 
 ### 5. Release
 
-Push a tag (`git tag v2.1.1 && git push origin v2.1.1`). The release
+Push a tag (`git tag v1.0.1 && git push origin v1.0.1`). The release
 workflow builds, submits both signing requests (approve them in SignPath.io
 when prompted), and publishes the signed installer as a GitHub Release.

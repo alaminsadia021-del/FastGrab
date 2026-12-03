@@ -38,7 +38,7 @@ var (
 	exeDir    string
 	ytdlpPath string
 	ffmpegDir string
-	version   = "2.2.0"
+	version   = "1.0.0"
 )
 
 type Job struct {

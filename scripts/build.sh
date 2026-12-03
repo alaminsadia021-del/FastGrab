@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # FastGrab build script — used by CI and for local builds.
-# Usage: bash scripts/build.sh [version]   e.g. bash scripts/build.sh v2.1.0
+# Usage: bash scripts/build.sh [version]   e.g. bash scripts/build.sh v1.0.0
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${1:-v2.1.0}"
+VERSION="${1:-v1.0.0}"
 VERSION_NUM="${VERSION#v}"
 echo "Building FastGrab $VERSION"
 

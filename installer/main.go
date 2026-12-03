@@ -24,8 +24,8 @@ import (
 //go:embed payload.zip
 var payload []byte
 
-// setupVersion can be overridden at build time: -ldflags "-X main.setupVersion=2.1.0"
-var setupVersion = "2.1.0"
+// setupVersion can be overridden at build time: -ldflags "-X main.setupVersion=1.0.0"
+var setupVersion = "1.0.0"
 
 func main() {
 	fmt.Println("==========================================")
