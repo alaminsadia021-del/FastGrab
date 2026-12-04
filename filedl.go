@@ -195,6 +195,27 @@ func uniquePath(dir, name string) string {
 	}
 }
 
+var directFileExts = map[string]bool{
+	".exe": true, ".apk": true, ".msi": true, ".dmg": true, ".iso": true, ".bin": true,
+	".zip": true, ".rar": true, ".7z": true, ".tar": true, ".gz": true, ".xz": true, ".bz2": true,
+	".pdf": true, ".epub": true, ".doc": true, ".docx": true, ".xls": true, ".xlsx": true, ".ppt": true, ".pptx": true,
+	".mp4": true, ".mkv": true, ".webm": true, ".mov": true, ".m4v": true, ".avi": true,
+	".mp3": true, ".m4a": true, ".wav": true, ".flac": true, ".ogg": true,
+	".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".webp": true,
+	".txt": true, ".csv": true,
+}
+
+// isDirectFileURL reports whether the URL path ends in a known file
+// extension, so the download can skip video extraction entirely.
+// Streaming manifests (.m3u8/.mpd) are excluded: yt-dlp handles those.
+func isDirectFileURL(rawurl string) bool {
+	u, err := url.Parse(rawurl)
+	if err != nil {
+		return false
+	}
+	return directFileExts[strings.ToLower(path.Ext(u.Path))]
+}
+
 // looksLikeFile decides whether a URL points at a downloadable file
 // (used as the fallback when video extraction fails).
 func looksLikeFile(rawurl string) bool {
@@ -210,13 +231,7 @@ func looksLikeFile(rawurl string) bool {
 		return true
 	}
 	ext := strings.ToLower(filepath.Ext(p.Filename))
-	switch ext {
-	case ".zip", ".rar", ".7z", ".tar", ".gz", ".xz", ".bz2", ".pdf", ".exe", ".msi", ".apk", ".iso", ".dmg", ".bin",
-		".mp4", ".mkv", ".mp3", ".m4a", ".wav", ".flac", ".jpg", ".jpeg", ".png", ".gif", ".webp",
-		".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".csv", ".epub":
-		return true
-	}
-	return false
+	return directFileExts[ext]
 }
 
 func (s *Server) handleFileInfo(w http.ResponseWriter, r *http.Request) {

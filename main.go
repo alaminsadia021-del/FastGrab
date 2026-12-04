@@ -415,6 +415,11 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	if req.Kind == "file" {
 		kind = "file"
 	}
+	// Direct file links (exe, apk, zip, mp4, ...) go straight to the
+	// fast file engine instead of trying video extraction first.
+	if kind == "video" && isDirectFileURL(url) {
+		kind = "file"
+	}
 	s.mu.Lock()
 	job := &Job{ID: s.nextID, URL: url, PageURL: pageURL, Title: req.Title, Quality: req.Quality,
 		Playlist: req.Playlist, Kind: kind, FileName: strings.TrimSpace(req.FileName),
@@ -790,12 +795,15 @@ func (s *Server) runAttempt(job *Job, dir string, att attempt) string {
 }
 
 var (
-	reMediaURL = regexp.MustCompile(`https?://[^\s"'<>\\]+?\.(?:m3u8|mp4|webm|mov|m4a|mp3)(?:\?[^\s"'<>\\]*)?`)
-	reSrcMedia = regexp.MustCompile(`(?i)(?:src|href)=["']([^"']+?\.(?:m3u8|mp4|webm|mov|m4a|mp3)(?:\?[^"']*)?)["']`)
+	reMediaURL = regexp.MustCompile(`https?://[^\s"'<>\\]+?\.(?:m3u8|mpd|mp4|webm|mov|mkv|m4v|m4a|mp3)(?:\?[^\s"'<>\\]*)?`)
+	reSrcMedia = regexp.MustCompile(`(?i)(?:src|href)=["']([^"']+?\.(?:m3u8|mpd|mp4|webm|mov|mkv|m4v|m4a|mp3)(?:\?[^"']*)?)["']`)
+	reJSONMedia = regexp.MustCompile(`"(?:contentUrl|videoUrl|streamUrl|file|source|src|url)"\s*:\s*"([^"]+?\.(?:m3u8|mpd|mp4|webm|mov|mkv|m4v|m4a|mp3)(?:\?[^"]*)?)"`)
 	reYTEmbed  = regexp.MustCompile(`(?:youtube\.com/embed/|youtube-nocookie\.com/embed/|youtu\.be/)([A-Za-z0-9_-]{6,})`)
 	reVMEmbed  = regexp.MustCompile(`(?:player\.vimeo\.com/video/|vimeo\.com/video/)(\d+)`)
 	reDMEmbed  = regexp.MustCompile(`dailymotion\.com/embed/video/([A-Za-z0-9]+)`)
-	reOGVideo  = regexp.MustCompile(`(?i)<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']og:video(?::url)?["']|<meta[^>]+(?:property|name)=["']og:video(?::url)?["'][^>]+content=["']([^"']+)["']`)
+	reFBEmbed  = regexp.MustCompile(`facebook\.com/plugins/video\.php\?href=([^"'&]+)`)
+	reIframeEmbed = regexp.MustCompile(`(?i)<iframe[^>]+src=["'](https?://[^"']*(?:embed|player|/e/|/v/)[^"']*)["']`)
+	reOGVideo  = regexp.MustCompile(`(?i)<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:video(?::url|:secure_url)?|twitter:player:stream)["']|<meta[^>]+(?:property|name)=["'](?:og:video(?::url|:secure_url)?|twitter:player:stream)["'][^>]+content=["']([^"']+)["']`)
 )
 
 // scrapeMedia fetches a page and extracts likely video URLs from its HTML:
@@ -844,6 +852,9 @@ func scrapeMedia(pageURL string) []string {
 	for _, m := range reSrcMedia.FindAllStringSubmatch(page, 25) {
 		add(m[1])
 	}
+	for _, m := range reJSONMedia.FindAllStringSubmatch(page, 25) {
+		add(m[1])
+	}
 	for _, m := range reOGVideo.FindAllStringSubmatch(page, 5) {
 		if m[1] != "" {
 			add(m[1])
@@ -860,14 +871,26 @@ func scrapeMedia(pageURL string) []string {
 	for _, m := range reDMEmbed.FindAllStringSubmatch(page, 5) {
 		add("https://www.dailymotion.com/video/" + m[1])
 	}
+	for _, m := range reFBEmbed.FindAllStringSubmatch(page, 5) {
+		if dec, err := url.QueryUnescape(m[1]); err == nil {
+			add(dec)
+		}
+	}
+	for _, m := range reIframeEmbed.FindAllStringSubmatch(page, 10) {
+		l := strings.ToLower(m[1])
+		if strings.Contains(l, "youtube") || strings.Contains(l, "vimeo") || strings.Contains(l, "dailymotion") || strings.Contains(l, "facebook") {
+			continue // handled by the specific embed patterns above
+		}
+		add(m[1])
+	}
 	// Prefer streams (m3u8), then direct files, then embed pages.
 	sort.SliceStable(found, func(i, j int) bool {
 		rank := func(u string) int {
 			l := strings.ToLower(u)
 			switch {
-			case strings.Contains(l, ".m3u8"):
+			case strings.Contains(l, ".m3u8") || strings.Contains(l, ".mpd"):
 				return 0
-			case strings.Contains(l, ".mp4") || strings.Contains(l, ".webm") || strings.Contains(l, ".mov"):
+			case strings.Contains(l, ".mp4") || strings.Contains(l, ".webm") || strings.Contains(l, ".mov") || strings.Contains(l, ".mkv") || strings.Contains(l, ".m4v"):
 				return 1
 			case strings.Contains(l, ".mp3") || strings.Contains(l, ".m4a"):
 				return 2
@@ -877,8 +900,8 @@ func scrapeMedia(pageURL string) []string {
 		}
 		return rank(found[i]) < rank(found[j])
 	})
-	if len(found) > 5 {
-		found = found[:5]
+	if len(found) > 10 {
+		found = found[:10]
 	}
 	if len(found) > 0 {
 		log.Printf("scrape %s -> %v", pageURL, found)
