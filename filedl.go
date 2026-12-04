@@ -49,13 +49,51 @@ type fileProbe struct {
 
 var fileClient = &http.Client{}
 
-func probeFile(rawurl string) (*fileProbe, error) {
+const defaultFileUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) FastGrab/1.0.0"
+
+// sanitizeHeaders keeps only the headers a browser download may need
+// (session cookie, referer, user agent) and caps their sizes.
+func sanitizeHeaders(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	allowed := map[string]int{"Cookie": 16384, "Referer": 2048, "User-Agent": 512, "Accept-Language": 256}
+	out := map[string]string{}
+	for k, v := range in {
+		ck := http.CanonicalHeaderKey(strings.TrimSpace(k))
+		max, ok := allowed[ck]
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(strings.NewReplacer("\r", "", "\n", "").Replace(v))
+		if v == "" {
+			continue
+		}
+		if len(v) > max {
+			v = v[:max]
+		}
+		out[ck] = v
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+func applyHeaders(req *http.Request, headers map[string]string) {
+	req.Header.Set("User-Agent", defaultFileUA)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+}
+
+func probeFile(rawurl string, headers map[string]string) (*fileProbe, error) {
 	p := &fileProbe{Size: -1}
 	req, err := http.NewRequest(http.MethodHead, rawurl, nil)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) FastGrab/1.0.0")
+	applyHeaders(req, headers)
 	resp, err := fileClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -66,7 +104,7 @@ func probeFile(rawurl string) (*fileProbe, error) {
 		// Fall back to a 1-byte range GET.
 		req2, _ := http.NewRequest(http.MethodGet, rawurl, nil)
 		req2.Header.Set("Range", "bytes=0-0")
-		req2.Header.Set("User-Agent", req.Header.Get("User-Agent"))
+		applyHeaders(req2, headers)
 		resp2, err := fileClient.Do(req2)
 		if err != nil {
 			return nil, err
@@ -125,7 +163,7 @@ func probeFile(rawurl string) (*fileProbe, error) {
 	if !p.Resumable && p.Size > 0 {
 		req3, _ := http.NewRequest(http.MethodGet, rawurl, nil)
 		req3.Header.Set("Range", "bytes=0-0")
-		req3.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) FastGrab/1.0.0")
+		applyHeaders(req3, headers)
 		if resp3, err := fileClient.Do(req3); err == nil {
 			io.Copy(io.Discard, io.LimitReader(resp3.Body, 4096))
 			resp3.Body.Close()
@@ -219,7 +257,7 @@ func isDirectFileURL(rawurl string) bool {
 // looksLikeFile decides whether a URL points at a downloadable file
 // (used as the fallback when video extraction fails).
 func looksLikeFile(rawurl string) bool {
-	p, err := probeFile(rawurl)
+	p, err := probeFile(rawurl, nil)
 	if err != nil || p == nil {
 		return false
 	}
@@ -244,7 +282,7 @@ func (s *Server) handleFileInfo(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{"ok": false, "error": "সঠিক লিংক দিন — লিংকটা https:// দিয়ে শুরু হতে হবে।"})
 		return
 	}
-	p, err := probeFile(u)
+	p, err := probeFile(u, nil)
 	if err != nil {
 		writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
 		return
@@ -274,14 +312,20 @@ func (s *Server) runFileJob(job *Job) {
 		job.fstate = st
 	}
 	if !st.probed {
-		probe, err := probeFile(job.URL)
+		probe, err := probeFile(job.URL, job.Headers)
 		if err != nil {
 			s.finish(job, "error", "ফাইলের তথ্য পাওয়া যায়নি: "+err.Error())
 			return
 		}
 		st.filename = probe.Filename
 		if job.FileName != "" {
-			st.filename = sanitizeFilename(job.FileName)
+			fn := sanitizeFilename(job.FileName)
+			// An extensionless requested name loses to the probed name
+			// when the probe knows a real extension.
+			if filepath.Ext(fn) == "" && filepath.Ext(probe.Filename) != "" {
+				fn = probe.Filename
+			}
+			st.filename = fn
 		}
 		st.total = probe.Size
 		st.ranges = probe.Resumable
@@ -425,7 +469,7 @@ func (s *Server) downloadPartOnce(ctx context.Context, job *Job, st *fileState, 
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) FastGrab/1.0.0")
+	applyHeaders(req, job.Headers)
 	ranged := st.ranges && st.total > 0
 	if ranged {
 		from := part.start + part.done

@@ -61,9 +61,10 @@ type Job struct {
 	AddedAt  string   `json:"addedAt"`
 
 	cancel   context.CancelFunc
-	PauseReq bool       `json:"-"`
-	Retried  bool       `json:"-"`
-	fstate   *fileState `json:"-"`
+	PauseReq bool              `json:"-"`
+	Retried  bool              `json:"-"`
+	Headers  map[string]string `json:"-"` // browser headers for file jobs; never exposed via API
+	fstate   *fileState        `json:"-"`
 }
 
 const blobMsg = "এটা blob লিংক — ব্রাউজারের ভেতরের অস্থায়ী লিংক, এটা দিয়ে সরাসরি ডাউনলোড হয় না। ভিডিওর পেজের লিংক (ব্রাউজারের address bar-এর লিংক) কপি করে দিন, অথবা FastGrab এক্সটেনশন থেকে পাঠান — এক্সটেনশন আসল ভিডিও স্ট্রিম খুঁজে নেবে।"
@@ -379,13 +380,14 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 }
 
 type dlReq struct {
-	URL      string `json:"url"`
-	PageURL  string `json:"pageUrl"`
-	Quality  string `json:"quality"`
-	Playlist bool   `json:"playlist"`
-	Title    string `json:"title"`
-	Kind     string `json:"kind"`
-	FileName string `json:"fileName"`
+	URL      string            `json:"url"`
+	PageURL  string            `json:"pageUrl"`
+	Quality  string            `json:"quality"`
+	Playlist bool              `json:"playlist"`
+	Title    string            `json:"title"`
+	Kind     string            `json:"kind"`
+	FileName string            `json:"fileName"`
+	Headers  map[string]string `json:"headers"`
 }
 
 func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
@@ -423,6 +425,7 @@ func (s *Server) handleDownload(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	job := &Job{ID: s.nextID, URL: url, PageURL: pageURL, Title: req.Title, Quality: req.Quality,
 		Playlist: req.Playlist, Kind: kind, FileName: strings.TrimSpace(req.FileName),
+		Headers: sanitizeHeaders(req.Headers),
 		Status: "queued", AddedAt: time.Now().Format("15:04:05")}
 	s.nextID++
 	s.jobs[job.ID] = job

@@ -115,8 +115,10 @@ function renderStreams() {
   tabUrl = tab ? tab.url : "";
   tabTitle = tab ? tab.title : "";
   $("tabTitle").textContent = tabTitle || tabUrl || "কোনো পেজ পাওয়া যায়নি";
-  const stored = await chrome.storage.local.get({ quality: "best" });
+  const stored = await chrome.storage.local.get({ quality: "best", intercept: true, interceptMinMB: 0 });
   $("quality").value = stored.quality;
+  $("intercept").checked = !!stored.intercept;
+  $("interceptMin").value = String(stored.interceptMinMB || 0);
   await refreshPort();
   if (!fgPort) launchIfNeeded(); // start the app in the background
   if (tabId != null) {
@@ -128,6 +130,17 @@ function renderStreams() {
 
 $("quality").addEventListener("change", async (e) => {
   await chrome.storage.local.set({ quality: e.target.value });
+});
+
+$("intercept").addEventListener("change", async (e) => {
+  await chrome.storage.local.set({ intercept: e.target.checked });
+  setStatus(e.target.checked
+    ? "<span class='ok'>✓ এখন থেকে ব্রাউজারের ডাউনলোড FastGrab-এ যাবে।</span>"
+    : "<span class='muted'>ব্রাউজারের ডাউনলোড আগের মতোই ব্রাউজারে নামবে।</span>");
+});
+
+$("interceptMin").addEventListener("change", async (e) => {
+  await chrome.storage.local.set({ interceptMinMB: Number(e.target.value) || 0 });
 });
 
 $("dl").addEventListener("click", async () => {

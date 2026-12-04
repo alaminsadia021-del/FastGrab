@@ -225,3 +225,102 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!url) url = pageUrl;
   if (url) await sendDownload(url, pageUrl, title, quality);
 });
+
+// ---- Browser download capture (FDM-style) ----
+// When the user clicks a download on any site, take it over into
+// FastGrab: pause the browser download, send the final URL +
+// filename + the browser's own cookies/referer to the app, then
+// cancel the browser download. If the app cannot be reached, the
+// browser download resumes untouched — a download is never lost.
+let interceptPrefs = { intercept: true, interceptMinMB: 0 };
+chrome.storage.local.get(interceptPrefs).then((p) => { interceptPrefs = p; }).catch(() => {});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.intercept) interceptPrefs.intercept = changes.intercept.newValue;
+  if (changes.interceptMinMB) interceptPrefs.interceptMinMB = changes.interceptMinMB.newValue;
+});
+
+function interceptEligible(item) {
+  if (!interceptPrefs.intercept) return false;
+  const url = item.finalUrl || item.url || "";
+  if (!/^https?:\/\//i.test(url)) return false;
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase(); } catch (e) { return false; }
+  // Never capture FastGrab's own local downloads or other local apps.
+  if (host === "127.0.0.1" || host === "localhost" || host === "::1") return false;
+  if (item.byExtensionId && item.byExtensionId === chrome.runtime.id) return false;
+  const minBytes = (Number(interceptPrefs.interceptMinMB) || 0) * 1024 * 1024;
+  if (minBytes > 0 && item.fileSize > 0 && item.fileSize < minBytes) return false;
+  return true;
+}
+
+const pendingDownloads = new Map(); // id -> {item, filename}
+
+chrome.downloads.onCreated.addListener(async (item) => {
+  if (!interceptEligible(item)) return;
+  pendingDownloads.set(item.id, { item, filename: "" });
+  try { await chrome.downloads.pause(item.id); } catch (e) { /* may already be done */ }
+  setTimeout(() => takeoverDownload(item.id), 350);
+});
+
+chrome.downloads.onDeterminingFilename.addListener((item, suggest) => {
+  const p = pendingDownloads.get(item.id);
+  if (p) {
+    p.item = item;
+    p.filename = (item.filename || "").split(/[\\/]/).pop() || "";
+  }
+  suggest();
+});
+
+async function takeoverDownload(id) {
+  const p = pendingDownloads.get(id);
+  if (!p) return;
+  pendingDownloads.delete(id);
+  let item = p.item;
+  try {
+    const found = await chrome.downloads.search({ id });
+    if (found && found[0]) item = found[0];
+  } catch (e) { /* use the creation snapshot */ }
+  const resume = async () => { try { await chrome.downloads.resume(id); } catch (e) {} };
+  try {
+    if (!interceptEligible(item)) return resume();
+    const url = item.finalUrl || item.url || "";
+    let fname = p.filename || (item.filename || "").split(/[\\/]/).pop() || "";
+    // Auto-generated names (GUIDs, extensionless) are worse than what
+    // the app's probe finds from Content-Disposition / the URL.
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(fname) || !fname.includes(".")) fname = "";
+    const headers = { "User-Agent": navigator.userAgent };
+    if (item.referrer) headers["Referer"] = item.referrer;
+    try {
+      const cookies = await chrome.cookies.getAll({ url });
+      if (cookies && cookies.length) {
+        headers["Cookie"] = cookies.map((c) => c.name + "=" + c.value).join("; ");
+      }
+    } catch (e) { /* cookies unavailable: app will try without */ }
+
+    const port = await ensureApp();
+    if (!port) return resume();
+    const r = await fetch(`http://127.0.0.1:${port}/api/download`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url, pageUrl: item.referrer || "", kind: "file",
+        fileName: fname, title: fname, headers
+      })
+    });
+    const d = await r.json().catch(() => null);
+    if (!d || !d.ok) return resume();
+
+    // FastGrab has it: stop the browser's own download.
+    try { await chrome.downloads.cancel(id); } catch (e) {}
+    try { await chrome.downloads.erase({ id }); } catch (e) {}
+    showApp();
+    chrome.notifications.create({
+      type: "basic", iconUrl: "icons/icon128.png",
+      title: "FastGrab: ডাউনলোড শুরু হয়েছে ✓",
+      message: fname || url
+    });
+  } catch (e) {
+    resume();
+  }
+}

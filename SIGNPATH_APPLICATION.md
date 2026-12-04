@@ -1,15 +1,15 @@
 # SignPath Foundation — application draft (ready to send)
 
 Apply at https://signpath.org (OSS application form) or by email to
-oss-support@signpath.org with the details below. Replace `<your-github-username>`.
+oss-support@signpath.org with the details below. Replace `alaminsadia021-del`.
 
 ---
 
 **Project name:** FastGrab
 
-**Repository:** https://github.com/<your-github-username>/FastGrab
+**Repository:** https://github.com/alaminsadia021-del/FastGrab
 
-**Project website / download page:** https://github.com/<your-github-username>/FastGrab/releases
+**Project website / download page:** https://github.com/alaminsadia021-del/FastGrab/releases
 
 **License:** MIT (OSI-approved, no dual licensing)
 
