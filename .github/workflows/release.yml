@@ -86,6 +86,10 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           name: FastGrab ${{ env.RELEASE_TAG }}
           generate_release_notes: true
+          body: |
+            Download **FastGrab-Setup.exe** below and run it to install or update FastGrab on Windows. Updates install in place over older versions — your downloads and settings stay intact.
+
+            This project uses the SignPath Foundation for code signing. Free code signing is provided by SignPath.io, certificate by SignPath Foundation. Until the first signed release is published, Windows SmartScreen may show a warning for the unsigned installer — choose **More info → Run anyway**.
           files: |
             dist/FastGrab-Setup.exe
             dist/FastGrab-Portable.zip
