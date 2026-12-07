@@ -11,10 +11,15 @@ echo "Building FastGrab $VERSION"
 mkdir -p dist
 
 # --- Third-party binaries (official upstream builds) ---
-if [ ! -f dist/yt-dlp.exe ]; then
-  echo "Downloading yt-dlp.exe..."
-  curl -fsSL -o dist/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
-fi
+# yt-dlp is pinned to a stable release and verified against the official
+# SHA2-256SUMS; the weekly yt-dlp watch bumps this pin.
+YTDLP_VERSION="2026.12.06"
+echo "Fetching yt-dlp $YTDLP_VERSION..."
+curl -fsSL -o dist/yt-dlp.exe.tmp "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION/yt-dlp.exe"
+curl -fsSL -o /tmp/yt-dlp-SHA2-256SUMS "https://github.com/yt-dlp/yt-dlp/releases/download/$YTDLP_VERSION/SHA2-256SUMS"
+EXPECTED=$(awk '$2=="yt-dlp.exe"{print $1}' /tmp/yt-dlp-SHA2-256SUMS)
+echo "$EXPECTED  dist/yt-dlp.exe.tmp" | sha256sum -c -
+mv dist/yt-dlp.exe.tmp dist/yt-dlp.exe
 if [ ! -f dist/ffmpeg.exe ]; then
   echo "Downloading ffmpeg.exe..."
   curl -fsSL -o /tmp/ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
