@@ -53,6 +53,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 label{font-size:14.5px;font-weight:600;display:block;margin-bottom:6px}
 input[type=text]{width:100%;padding:12px 14px;border-radius:11px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:15.5px;font-family:inherit}
 input[type=text]:focus{outline:none;border-color:var(--sky);box-shadow:0 0 0 4px rgba(56,189,248,.18)}
+.urlrow{display:flex;gap:10px;align-items:stretch}
+.urlrow input[type=text]{flex:1;min-width:0}
+.urlrow button{flex:0 0 auto;white-space:nowrap}
 .row{display:flex;gap:11px;flex-wrap:wrap;align-items:stretch}
 .row>div{flex:1;min-width:160px}
 select{width:100%;padding:11px 13px;border-radius:11px;border:1.5px solid var(--line);background:#fbfdff;color:var(--ink);font-size:15.5px;font-family:inherit}
@@ -142,7 +145,10 @@ button.resumeb{background:#f0fdf4;color:var(--green);border:1.5px solid #bbf7d0;
           <span class="num">১</span>
           <div class="stepbody">
             <label for="url" id="urlLabel">ভিডিওর লিংক দিন</label>
-            <input type="text" id="url" placeholder="এখানে ভিডিওর লিংক পেস্ট করুন…">
+            <div class="urlrow">
+              <input type="text" id="url" placeholder="এখানে ভিডিওর লিংক পেস্ট করুন…">
+              <button type="button" class="secondary" id="pasteBtn" title="ক্লিপবোর্ড থেকে লিংক বসান">📋 পেস্ট করুন</button>
+            </div>
           </div>
         </div>
         <div class="step">
@@ -295,6 +301,26 @@ function showPanel(name){
 }
 document.querySelectorAll(".mtab").forEach(t=>t.onclick=()=>showPanel(t.dataset.panel));
 function blobCheck(url){if(/^blob:/i.test(url)){toast("এটা blob লিংক — এটা দিয়ে নামবে না। ভিডিওর পেজের লিংক (address bar-এর লিংক) দিন।");$("url").focus();return true;}return false;}
+$("pasteBtn").onclick=async()=>{
+  const field=$("url");
+  field.focus();
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      const text=await navigator.clipboard.readText();
+      if(text&&text.trim()){field.value=text.trim();field.dispatchEvent(new Event("input",{bubbles:true}));toast("লিংক বসানো হয়েছে ✓");field.focus();return;}
+      toast("ক্লিপবোর্ডে কিছু নেই");
+      return;
+    }
+    throw new Error("clipboard API unavailable");
+  }catch(e){
+    try{
+      field.focus();
+      if(document.execCommand("paste")){toast("লিংক বসানো হয়েছে ✓");return;}
+    }catch(_){}
+    toast("পেস্ট হয়নি — লিংকে ক্লিক করে Ctrl+V চাপুন");
+    field.focus();
+  }
+};
 $("infoBtn").onclick=async()=>{
   const url=$("url").value.trim(); if(!url){toast("আগে ভিডিওর লিংক দিন");$("url").focus();return;} if(blobCheck(url))return;
   $("infoBtn").textContent="দেখছি…";
